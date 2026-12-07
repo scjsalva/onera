@@ -28,6 +28,7 @@ class Settlement < ApplicationRecord
   validates :payment_method, length: { maximum: 60 }
   validate :parties_are_distinct
   validate :parties_belong_to_group
+  validate :covered_dates_are_a_range
 
   scope :active, -> { where(voided_at: nil) }
   scope :direct, -> { where(group_id: nil) }
@@ -43,7 +44,17 @@ class Settlement < ApplicationRecord
 
   def summary = "#{payer.name} paid #{recipient.name}"
 
+  def covers_dates? = covers_from.present?
+  def covered_dates = covers_dates? ? (covers_from..covers_to) : nil
+
   private
+
+  def covered_dates_are_a_range
+    return if covers_from.blank? && covers_to.blank?
+    return errors.add(:base, "Give both ends of the dates this payment covers") if covers_from.blank? || covers_to.blank?
+
+    errors.add(:base, "The dates this payment covers end before they start") if covers_to < covers_from
+  end
 
   def parties_are_distinct
     return if payer_id.blank? || payer_id != recipient_id

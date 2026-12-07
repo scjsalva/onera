@@ -17,10 +17,12 @@ class SettlementWriter
   attr_reader :group, :actor, :params, :errors
 
   def currency
-    @currency ||= Currency.active.find_by(code: params[:currency_code].presence || group.base_currency_code)
+    @currency ||= Currency.active.find_by(code: params[:currency_code].presence || base_currency.code)
   end
 
-  def base_currency = group.base_currency
+  # Between two friends there is no group currency, so the person recording
+  # the payment's own currency stands in, as it does for direct expenses.
+  def base_currency = group ? group.base_currency : actor.preferred_currency
 
   def amount_minor
     @amount_minor ||= MoneyAmount.from_major(params[:amount].presence || 0, currency).minor
@@ -40,6 +42,11 @@ class SettlementWriter
     )
   rescue ArgumentError
     CurrencyConverter::Result.new(amount_minor:, rate: BigDecimal(1))
+  end
+
+  def covered(key)
+    value = params[key].presence
+    value.is_a?(Date) || value.nil? ? value : (Date.parse(value.to_s) rescue nil)
   end
 
   def validate_inputs!
@@ -62,7 +69,9 @@ class SettlementWriter
       base_amount_minor: conversion.amount_minor,
       settled_on: settled_on,
       payment_method: params[:payment_method].presence,
-      note: params[:note].presence
+      note: params[:note].presence,
+      covers_from: covered(:covers_from),
+      covers_to: covered(:covers_to)
     )
   end
 end

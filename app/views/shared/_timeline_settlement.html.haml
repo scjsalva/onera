@@ -18,6 +18,8 @@
         = "· #{settlement.group.name}"
       - elsif settlement.group.nil?
         = "· direct"
+      - if settlement.covers_dates?
+        = "· #{covered_dates_label(settlement)}"
 
   %span.shrink-0.text-sm.font-semibold.tnum{ class: settlement.voided? ? "text-ink-400" : "text-positive-700" }
     = settlement.amount.format

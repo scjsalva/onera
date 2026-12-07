@@ -1,9 +1,8 @@
 - page_title "Record a payment"
 - content_for :heading, "Record a payment"
-- content_for :back_path, group_settlements_path(@group)
+- content_for :back_path, payments_path_for(@group)
 
-- actives = @calculator.currencies.select { |currency| @calculator.active_in?(currency.code) }
-- all_debts = actives.flat_map { |currency| @calculator.pairwise_debts(currency) }
+- all_debts = @debts
 - mine = all_debts.select { |d| d.from_user.id == current_user.id || d.to_user.id == current_user.id }
 
 - if mine.any?
