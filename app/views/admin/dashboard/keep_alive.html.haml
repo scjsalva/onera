@@ -1,0 +1,52 @@
+- page_title "Admin · Keep-alive"
+- content_for :heading, "Admin"
+- content_for :back_path, profile_path
+- labels = { "boot" => "Woke / started", "self_ping" => "Own ping", "external" => "Cron ping" }
+
+= render "admin/nav"
+
+.space-y-5
+  %section.card.card-pad{ data: { reveal: true } }
+    %h2.text-sm.font-semibold.text-ink-900 Windows (Manila time)
+    %ul.mt-2.space-y-1.text-sm.text-ink-700
+      - @windows.each do |window|
+        %li= "#{window.dates.begin.strftime('%-d %b %Y')} – #{window.dates.end.strftime('%-d %b %Y')}, #{format('%04d', window.hours.begin).insert(2, ':')}–#{format('%04d', window.hours.end).insert(2, ':')}"
+    %p.mt-2.text-xs.text-ink-500
+      = KeepAlive.active? ? "Inside a window now: pinging itself every #{KeepAlive.interval.inspect}." : "Outside every window now: allowed to sleep."
+      A start in the middle of a window means it slept in between.
+
+  %section{ data: { reveal: true } }
+    %h2.mb-2.text-sm.font-semibold.text-ink-900 Last 14 days
+    - days = @days.group_by { |((day, _kind, _ok), _count)| day }.sort.reverse
+    - if days.any?
+      .card.divide-y.divide-ink-100.overflow-hidden
+        - days.each do |day, rows|
+          .flex.items-center.justify-between.gap-3.px-4.py-2.5.text-sm
+            %span.text-ink-800= day.to_date.strftime("%a %-d %b")
+            %span.flex.flex-wrap.justify-end.gap-x-3.text-xs.text-ink-500
+              - labels.each_key do |kind|
+                - good = rows.sum { |((_d, k, ok), n)| k == kind && ok ? n : 0 }
+                - bad = rows.sum { |((_d, k, ok), n)| k == kind && !ok ? n : 0 }
+                - next if good.zero? && bad.zero?
+                %span
+                  = "#{labels[kind]} #{good}"
+                  - if bad.positive?
+                    %span.font-semibold.text-negative-600= "(#{bad} failed)"
+    - else
+      %p.text-sm.text-ink-500 Nothing recorded yet.
+
+  %section{ data: { reveal: true } }
+    %h2.mb-2.text-sm.font-semibold.text-ink-900 Events
+    - if @events.any?
+      %ol.card.divide-y.divide-ink-100.overflow-hidden
+        - @events.each do |event|
+          %li.flex.items-baseline.justify-between.gap-3.px-4.py-2
+            %span.min-w-0
+              %span.text-sm{ class: event.ok ? "text-ink-800" : "font-semibold text-negative-600" }= labels[event.kind]
+              - if event.status || event.duration_ms
+                %span.ml-2.text-xs.text-ink-500= [event.status, event.duration_ms && "#{event.duration_ms} ms"].compact.join(" · ")
+              - if event.detail.present?
+                %span.block.truncate.text-xs.text-ink-400= event.detail
+            %span.shrink-0.text-xs.text-ink-400= event.created_at.strftime("%-d %b, %H:%M")
+    - else
+      %p.text-sm.text-ink-500 Nothing recorded yet.

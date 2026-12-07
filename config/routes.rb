@@ -91,5 +91,12 @@ Rails.application.routes.draw do
     get  "range_dues",     to: "range_dues#show"
   end
 
+  # Only the admin account reaches these; anyone else gets a 404.
+  namespace :admin do
+    root "dashboard#show"
+    get "users", to: "dashboard#users"
+    get "keep-alive", to: "dashboard#keep_alive", as: :keep_alive
+  end
+
   get "up", to: "health#show", as: :rails_health_check
 end

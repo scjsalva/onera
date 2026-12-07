@@ -20,6 +20,10 @@ class User < ApplicationRecord
 
   def login = @login || username || email
 
+  # One fixed admin, by username: usernames cannot change once chosen.
+  ADMIN_USERNAME = ENV.fetch("ADMIN_USERNAME", "scjsalva")
+  def admin? = username == ADMIN_USERNAME && archived_at.nil?
+
   belongs_to :preferred_currency, class_name: "Currency", foreign_key: :preferred_currency_code,
                                   primary_key: :code, inverse_of: false
 

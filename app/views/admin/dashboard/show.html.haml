@@ -1,0 +1,47 @@
+- page_title "Admin"
+- content_for :heading, "Admin"
+- content_for :back_path, profile_path
+
+= render "admin/nav"
+
+.space-y-5
+  %section.card.card-pad{ data: { reveal: true } }
+    %h2.text-sm.font-semibold.text-ink-900 Records
+    %dl.mt-3.grid.grid-cols-2.gap-3.text-sm
+      - @counts.each do |label, count|
+        %div
+          %dt.text-ink-500= label
+          %dd.text-lg.font-semibold.text-ink-900.tnum= number_with_delimiter(count)
+
+  %section.card.card-pad{ data: { reveal: true } }
+    %h2.text-sm.font-semibold.text-ink-900 Database
+    - limit = 512.megabytes
+    %p.mt-2.text-sm.text-ink-700
+      = "#{number_to_human_size(@database_bytes)} of Neon's free #{number_to_human_size(limit)}"
+      %span.text-ink-500= "(#{(100.0 * @database_bytes / limit).round(1)}%)"
+    .mt-2.h-2.overflow-hidden.rounded-full.bg-ink-100
+      .h-full.rounded-full.bg-brand-600{ style: "width: #{[100.0 * @database_bytes / limit, 100].min.round(1)}%" }
+    %p.mt-2.text-xs.text-ink-500= "Proof pictures take #{number_to_human_size(@proof_bytes)} of it."
+
+  %section.card.card-pad{ data: { reveal: true } }
+    %h2.text-sm.font-semibold.text-ink-900 Exchange rates
+    %dl.mt-3.space-y-1.text-sm
+      - @latest_rates.each do |source, date|
+        .flex.justify-between
+          %dt.text-ink-500= source == "frankfurter" ? "ECB (live feed)" : source.humanize
+          %dd.text-ink-900= "latest #{date.strftime('%-d %b %Y')}"
+      - if @latest_rates.empty?
+        %p.text-ink-500 No rates on file.
+
+  %section.card.card-pad{ data: { reveal: true } }
+    %h2.text-sm.font-semibold.text-ink-900 Running
+    %dl.mt-3.space-y-1.text-sm
+      .flex.justify-between
+        %dt.text-ink-500 Commit
+        %dd.font-mono.text-ink-900= @commit ? @commit.first(7) : "unknown"
+      .flex.justify-between
+        %dt.text-ink-500 Ruby / Rails
+        %dd.text-ink-900= "#{RUBY_VERSION} / #{Rails.version}"
+      .flex.justify-between
+        %dt.text-ink-500 Time zone
+        %dd.text-ink-900= Time.zone.name
