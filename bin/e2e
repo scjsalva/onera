@@ -31,7 +31,7 @@ bin/rails runner '
   # Children first. A missing table here fails the purge and leaves the
   # database half-reset, which then looks like application bugs.
   [Notification, RecoveryCode, Invitation, Friendship, ActivityEvent, Revision,
-   ExpenseSplit, ExpensePayer, ExpenseParticipant, Expense, Settlement,
+   ExpenseSplit, ExpensePayer, ExpenseParticipant, Expense, InstallmentPlan, PaymentProof, Settlement,
    GroupMembership, Group].each(&:delete_all)
   User.delete_all
   Seeds::ReferenceData.load!

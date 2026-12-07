@@ -36,13 +36,16 @@ class DirectPaymentFlowTest < ActionDispatch::IntegrationTest
       payer_id: @ben.id, recipient_id: @ann.id, amount: "300", currency_code: "PHP",
       settled_on: Date.current.to_s, covers_from: "2026-11-01", covers_to: "2026-11-30"
     } }
-    assert_redirected_to settlements_path
-
     payment = Settlement.direct.last
+    assert_redirected_to settlement_path(payment)
+
     assert_equal Date.new(2026, 11, 1)..Date.new(2026, 11, 30), payment.covered_dates
     assert_empty DirectLedger.new(@ben).debts_for_me
 
     follow_redirect!
+    assert_match "1–30 Nov 2026", response.body
+
+    get settlements_path
     assert_match "for 1–30 Nov 2026", response.body
   end
 

@@ -1,0 +1,71 @@
+- page_title "Payment"
+- content_for :heading, "Payment"
+- content_for :back_path, payments_path_for(@group)
+- s = @settlement
+- receipt = { reference: "P-#{s.id.to_s.rjust(6, '0')}",
+              payer: s.payer.name, recipient: s.recipient.name,
+              amount: s.amount.format, settled_on: s.settled_on.strftime("%-d %B %Y"),
+              method: s.payment_method, covers: covered_dates_label(s)&.delete_prefix("for "),
+              where: s.group&.name || "Between the two of you", note: s.note,
+              recorded: "Recorded #{s.created_at.strftime('%-d %b %Y, %H:%M')}#{s.created_by ? " by #{s.created_by.name}" : ''}",
+              voided: s.voided? }
+
+.space-y-5
+  %section.card.card-pad{ data: { reveal: true } }
+    - if s.voided?
+      .mb-3.rounded-lg.bg-ink-100.px-3.py-2.text-sm.text-ink-600
+        Voided. Kept in the history, excluded from balances.
+    %p.text-xs.font-medium.uppercase.tracking-wide.text-ink-400= receipt[:reference]
+    %p.mt-1.text-2xl.font-bold.text-ink-900.tnum= s.amount.format
+    %p.mt-1.font-medium.text-ink-800= "#{s.payer.name} paid #{s.recipient.name}"
+    %dl.mt-4.space-y-2.text-sm
+      .flex.justify-between.gap-3
+        %dt.text-ink-500 Date
+        %dd.text-right.text-ink-900= receipt[:settled_on]
+      - if receipt[:covers]
+        .flex.justify-between.gap-3
+          %dt.text-ink-500 For expenses dated
+          %dd.text-right.text-ink-900= receipt[:covers]
+      - if s.payment_method.present?
+        .flex.justify-between.gap-3
+          %dt.text-ink-500 How
+          %dd.text-right.text-ink-900= s.payment_method
+      .flex.justify-between.gap-3
+        %dt.text-ink-500 Where
+        %dd.text-right.text-ink-900= receipt[:where]
+    - if s.note.present?
+      %p.mt-4.whitespace-pre-line.text-sm.text-ink-600= s.note
+    %p.mt-4.text-xs.text-ink-400= receipt[:recorded]
+
+  %receipt-download{ receipt: vue_json(receipt) }
+
+  %section{ data: { reveal: true } }
+    .mb-2.flex.items-baseline.justify-between
+      %h2.text-sm.font-semibold.text-ink-900 Proof of payment
+      %span.text-xs.text-ink-500 Bank or e-wallet receipts
+    - if @proofs.any?
+      .grid.grid-cols-3.gap-2
+        - @proofs.each do |proof|
+          .relative
+            = link_to payment_proof_path(proof), target: "_blank", rel: "noopener", class: "block overflow-hidden rounded-xl bg-ink-100" do
+              = image_tag payment_proof_path(proof), alt: proof.filename, loading: "lazy", class: "aspect-square w-full object-cover"
+            .mt-1.flex.items-center.justify-between.gap-1.text-xs
+              = link_to "Save", payment_proof_path(proof, download: 1), class: "font-semibold text-brand-600", data: { turbo: false }
+              - if proof.uploaded_by_id == current_user.id
+                = button_to "Remove", payment_proof_path(proof), method: :delete,
+                            class: "font-semibold text-negative-600",
+                            form: { data: { confirm: "Remove this picture?", confirm_label: "Remove" } }
+    - if @proofs.size < PaymentProof::PER_PAYMENT
+      %proof-upload{ action: payment_proofs_path, "settlement-id" => s.id }
+
+  - if @revisions.any?
+    %section{ data: { reveal: true } }
+      %h2.mb-2.text-sm.font-semibold.text-ink-900 History
+      %ol.card.divide-y.divide-ink-100.overflow-hidden
+        - @revisions.each do |revision|
+          %li.flex.items-baseline.justify-between.gap-3.px-4.py-3
+            %span.text-sm.font-medium.text-ink-800= revision.action.humanize
+            %span.text-xs.text-ink-400= revision.occurred_at.strftime("%-d %b, %H:%M")
+
+  - unless s.voided?
+    = link_to "Edit", edit_payment_path(s), class: "btn-secondary w-full"

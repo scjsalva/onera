@@ -5,7 +5,7 @@
 class SettlementsController < ApplicationController
   before_action :load_group
   before_action :refuse_when_archived, only: %i[new create edit update void]
-  before_action :load_settlement, only: %i[edit update void]
+  before_action :load_settlement, only: %i[show edit update void]
 
   def index
     @settlements = scope.recent_first.includes(:payer, :recipient, :currency, :created_by)
@@ -13,6 +13,11 @@ class SettlementsController < ApplicationController
 
     @debts = outstanding_debts
     render :direct_index
+  end
+
+  def show
+    @proofs = @settlement.payment_proofs.without_data.order(:created_at).includes(:uploaded_by)
+    @revisions = @settlement.revisions.recent_first.includes(:actor)
   end
 
   def new
@@ -33,7 +38,7 @@ class SettlementsController < ApplicationController
     result = SettlementCreator.call(group: @group, actor: current_user, params: settlement_params)
 
     if result.success?
-      redirect_to payments_home, notice: "Payment recorded."
+      redirect_to helpers.payment_path(result.settlement), notice: "Payment recorded. Its receipt is ready to download."
     else
       redirect_back fallback_location: payments_home, alert: result.errors.to_sentence
     end

@@ -6,6 +6,10 @@ module PaymentsHelper
     group ? new_group_settlement_path(group, **params) : new_settlement_path(**params)
   end
 
+  def payment_path(settlement)
+    settlement.group ? group_settlement_path(settlement.group, settlement) : settlement_path(settlement)
+  end
+
   def edit_payment_path(settlement)
     settlement.group ? edit_group_settlement_path(settlement.group, settlement) : edit_settlement_path(settlement)
   end

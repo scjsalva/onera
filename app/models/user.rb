@@ -69,6 +69,8 @@ class User < ApplicationRecord
                                  inverse_of: :actor, dependent: :nullify
   has_many :activity_events, foreign_key: :actor_id, inverse_of: :actor, dependent: :nullify
   has_many :revisions, foreign_key: :actor_id, inverse_of: :actor, dependent: :nullify
+  has_many :uploaded_payment_proofs, class_name: "PaymentProof", foreign_key: :uploaded_by_id,
+                                     inverse_of: :uploaded_by, dependent: :nullify
 
   normalizes :email, with: ->(email) { email.strip.downcase.presence }
   normalizes :name, with: ->(name) { name.strip }

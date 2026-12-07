@@ -153,6 +153,22 @@ dates: a payment always reduces the whole balance between the two people.
 Payments between friends live under **People → Payments**, and each person
 you owe or who owes you has a button to settle it there.
 
+## Receipts and proof of payment
+
+Every payment has its own page, and recording one lands there. **Download
+receipt** draws the payment as a PNG in the browser - amount, who paid whom,
+date, method, the dates it covers, the note - and hands it to the share sheet
+on a phone or downloads it elsewhere. Nothing is generated on the server.
+
+Pictures of a payment made outside the app (a bank or e-wallet receipt) can
+be attached, up to five per payment. The browser shrinks each to at most
+1600px and re-encodes it as a JPEG of a few hundred kilobytes before sending,
+and the server refuses anything over 1 MB or not an image. They are stored in
+Postgres, because the host's disk is wiped on every deploy; at that size
+Neon's free 0.5 GB holds a couple of thousand alongside the data. Anyone who
+can see the payment can see and add pictures; only whoever added one can
+remove it.
+
 ## The timeline
 
 A group's Expenses tab and the global list interleave settlements with
