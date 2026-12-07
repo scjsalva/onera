@@ -75,7 +75,10 @@
         - plan.expenses.includes(:currency).each do |installment|
           = link_to expense_path(installment), class: "flex items-center gap-3 px-4 py-2.5 transition hover:bg-ink-200/40 #{'bg-brand-50/60' if installment == @expense}" do
             %span.w-10.shrink-0.text-sm.font-medium.text-ink-500.tnum= "#{installment.installment_number}/#{plan.terms}"
-            %span.flex-1.text-sm{ class: installment.voided? ? "text-ink-400 line-through" : "text-ink-800" }= installment.spent_on.strftime("%-d %b %Y")
+            %span.min-w-0.flex-1.text-sm{ class: installment.voided? ? "text-ink-400 line-through" : "text-ink-800" }
+              = installment.spent_on.strftime("%-d %b %Y")
+              - plan.fees_on(installment.installment_number).each do |fee|
+                %span.block.truncate.text-xs.text-ink-500= "incl. #{MoneyAmount.from_major(fee[:amount], installment.currency).format} #{fee[:label] || 'fee'}"
             - if installment.voided?
               %span.pill.bg-ink-200.text-ink-600 Voided
             - elsif installment.upcoming?

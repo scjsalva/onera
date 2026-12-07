@@ -195,6 +195,10 @@ plan: months are rewritten in place, ones past a shorter plan are voided, and
 voiding one voids them all. Lists show what has arrived plus the first month
 of a plan that has not started; the expense page shows the full schedule.
 
+A fee or charge (a processing fee, late interest) can be put on top of any
+month. It is shared and paid in the same proportions as the plan, kept with
+the plan so editing regenerates it, and shown against its month.
+
 ## Archiving a group
 
 For a trip that is over. From **Settings** inside a group:

@@ -66,7 +66,21 @@ const form = ref({
   participants: existing?.participants ?? [],
   // Blank means a single expense. The date field doubles as the first due date.
   terms: existing?.installments?.terms ?? '',
+  // Charges on top of one month: { number, amount, label }.
+  fees: (existing?.installments?.fees ?? []).map((fee) => ({ ...fee, number: Number(fee.number) })),
 });
+
+function addFee() {
+  form.value.fees.push({ number: 1, amount: '', label: '' });
+}
+
+function removeFee(index) {
+  form.value.fees.splice(index, 1);
+}
+
+const feesValid = computed(() =>
+  form.value.fees.every((fee) => Number(fee.amount) > 0 && fee.number >= 1 && fee.number <= Number(form.value.terms))
+);
 
 // A plan stays a plan once saved: turning it back into one expense would mean
 // voiding every month but one, which is better done by voiding and re-adding.
@@ -248,7 +262,8 @@ onMounted(() => {
 const conversion = computed(() => preview.value?.conversion);
 
 const canContinue = computed(
-  () => form.value.description.trim() && Number(form.value.amount) > 0 && (!installments.value || termsValid.value)
+  () => form.value.description.trim() && Number(form.value.amount) > 0 &&
+    (!installments.value || (termsValid.value && feesValid.value))
 );
 const canSave = computed(() => canContinue.value && (solo.value || preview.value?.valid));
 
@@ -281,6 +296,11 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
       <template v-if="installments">
         <input type="hidden" name="expense[installments][terms]" :value="form.terms" />
         <input type="hidden" name="expense[installments][start_on]" :value="form.spent_on" />
+        <template v-for="(fee, index) in form.fees" :key="`f${index}`">
+          <input type="hidden" :name="`expense[installments][fees][${index}][number]`" :value="fee.number" />
+          <input type="hidden" :name="`expense[installments][fees][${index}][amount]`" :value="fee.amount" />
+          <input type="hidden" :name="`expense[installments][fees][${index}][label]`" :value="fee.label" />
+        </template>
       </template>
       <template v-for="(payer, index) in form.payers" :key="`p${payer.user_id}`">
         <input type="hidden" :name="`expense[payers][${index}][user_id]`" :value="payer.user_id" />
@@ -374,6 +394,27 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                 </p>
               </div>
             </Transition>
+            <div v-if="installments && termsValid" class="mt-3 space-y-2">
+              <div v-for="(fee, index) in form.fees" :key="index" class="flex items-center gap-2">
+                <input
+                  v-model="fee.amount"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="Fee"
+                  aria-label="Fee amount"
+                  class="input w-24 tnum"
+                />
+                <select v-model.number="fee.number" aria-label="Which installment" class="input w-24">
+                  <option v-for="n in Number(form.terms)" :key="n" :value="n">Month {{ n }}</option>
+                </select>
+                <input v-model="fee.label" placeholder="What for" aria-label="What the fee is for" maxlength="60" class="input min-w-0 flex-1" />
+                <button type="button" class="shrink-0 text-xs font-semibold text-negative-600" @click="removeFee(index)">Remove</button>
+              </div>
+              <button type="button" class="text-xs font-semibold text-brand-600" @click="addFee">+ Add a fee or charge</button>
+              <p v-if="form.fees.length" class="text-xs text-ink-500">
+                Added on top of that month and shared the same way as the rest.
+              </p>
+            </div>
           </div>
 
           <div v-if="groupList.length">
