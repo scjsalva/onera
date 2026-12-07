@@ -29,6 +29,10 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 
+// Today in Manila as YYYY-MM-DD, whatever the device's own zone says.
+// toISOString() is UTC, which is still yesterday until 8am there.
+const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+
 const parse = (value, fallback) => {
   if (value === null || value === undefined || value === '') return fallback;
   return typeof value === 'string' ? JSON.parse(value) : value;
@@ -54,7 +58,7 @@ const form = ref({
   description: existing?.description ?? '',
   amount: existing?.amount ?? '',
   currency_code: existing?.currency_code ?? currencyList[0]?.code ?? 'PHP',
-  spent_on: existing?.spent_on ?? new Date().toISOString().slice(0, 10),
+  spent_on: existing?.spent_on ?? manilaToday(),
   category_id: existing?.category_id ?? null,
   notes: existing?.notes ?? '',
   split_method: existing?.split_method ?? 'equal',
