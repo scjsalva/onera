@@ -14,6 +14,11 @@
 
     %p.text-2xl.font-bold.text-ink-900.tnum= @expense.amount.format
     %h1.mt-1.text-lg.font-semibold.text-ink-900= @expense.description
+    - if @expense.expense_fees.any?
+      %ul.mt-2.space-y-0.5.text-xs.text-ink-500
+        - @expense.expense_fees.each do |fee|
+          %li
+            incl. #{fee.amount.format} #{fee.label || "fee"}#{fee.user ? " · on #{fee.user.name}" : ""}
 
     .mt-2.flex.flex-wrap.items-center.gap-2
       = category_pill(@expense.category)

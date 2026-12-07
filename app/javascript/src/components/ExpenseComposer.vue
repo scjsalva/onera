@@ -68,7 +68,18 @@ const form = ref({
   terms: existing?.installments?.terms ?? '',
   // Charges on top of one month: { number, amount, label }.
   fees: (existing?.installments?.fees ?? []).map((fee) => ({ ...fee, number: Number(fee.number) })),
+  // Charges on the whole expense: { amount, label, user_id }. No user_id means
+  // shared the same way as the bill.
+  charges: (existing?.fees ?? []).map((fee) => ({ ...fee, user_id: fee.user_id ?? null })),
 });
+
+function addCharge() {
+  form.value.charges.push({ amount: '', label: '', user_id: null });
+}
+
+function removeCharge(index) {
+  form.value.charges.splice(index, 1);
+}
 
 function addFee() {
   form.value.fees.push({ number: 1, amount: '', label: '' });
@@ -93,6 +104,31 @@ const termsValid = computed(() => {
 const perInstallment = computed(() => {
   if (!installments.value || !termsValid.value || !(Number(form.value.amount) > 0)) return null;
   return formatMinor(Math.floor(toMinor(form.value.amount, exponent.value) / Number(form.value.terms)), activeCurrency.value);
+});
+
+const chargesValid = computed(() => form.value.charges.every((fee) => Number(fee.amount) > 0));
+const chargesMinor = computed(() =>
+  form.value.charges.reduce((sum, fee) => sum + toMinor(fee.amount, exponent.value), 0)
+);
+const totalWithCharges = computed(() =>
+  formatMinor(toMinor(form.value.amount, exponent.value) + chargesMinor.value, activeCurrency.value)
+);
+// Plans have their own fees, on a month.
+const postedCharges = computed(() => (installments.value ? [] : form.value.charges));
+
+// Who a fee can go on: anyone who paid or shares the bill.
+const involvedPeople = computed(() => {
+  const ids = [...new Set([...form.value.participants, ...form.value.payers].map((p) => p.user_id))];
+  return ids.map((id) => ({
+    id,
+    name: memberList.value.find((m) => m.id === id)?.name ?? (id === Number(props.currentUserId) ? 'You' : 'Someone'),
+  }));
+});
+
+watch(involvedPeople, (people) => {
+  form.value.charges.forEach((fee) => {
+    if (fee.user_id && !people.some((p) => p.id === fee.user_id)) fee.user_id = null;
+  });
 });
 
 const personal = computed(() => !form.value.group_id);
@@ -222,7 +258,7 @@ watch(
 
 let previewTimer = null;
 watch(
-  () => [form.value.amount, form.value.currency_code, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id],
+  () => [form.value.amount, form.value.currency_code, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id, postedCharges.value],
   () => {
     clearTimeout(previewTimer);
     if (!form.value.amount) {
@@ -244,6 +280,7 @@ async function fetchPreview() {
       split_method: form.value.split_method,
       participants: personal.value ? [] : form.value.participants,
       payers: personal.value ? [] : form.value.payers,
+      fees: postedCharges.value.map((fee) => ({ amount: fee.amount, user_id: fee.user_id })),
     });
     preview.value = data;
     offline.value = null;
@@ -263,7 +300,7 @@ const conversion = computed(() => preview.value?.conversion);
 
 const canContinue = computed(
   () => form.value.description.trim() && Number(form.value.amount) > 0 &&
-    (!installments.value || (termsValid.value && feesValid.value))
+    (installments.value ? termsValid.value && feesValid.value : chargesValid.value)
 );
 const canSave = computed(() => canContinue.value && (solo.value || preview.value?.valid));
 
@@ -301,6 +338,11 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
           <input type="hidden" :name="`expense[installments][fees][${index}][amount]`" :value="fee.amount" />
           <input type="hidden" :name="`expense[installments][fees][${index}][label]`" :value="fee.label" />
         </template>
+      </template>
+      <template v-for="(fee, index) in postedCharges" :key="`c${index}`">
+        <input type="hidden" :name="`expense[fees][${index}][amount]`" :value="fee.amount" />
+        <input type="hidden" :name="`expense[fees][${index}][label]`" :value="fee.label" />
+        <input type="hidden" :name="`expense[fees][${index}][user_id]`" :value="fee.user_id ?? ''" />
       </template>
       <template v-for="(payer, index) in form.payers" :key="`p${payer.user_id}`">
         <input type="hidden" :name="`expense[payers][${index}][user_id]`" :value="payer.user_id" />
@@ -415,6 +457,38 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                 Added on top of that month and shared the same way as the rest.
               </p>
             </div>
+          </div>
+
+          <div v-if="!installments" class="space-y-2">
+            <div v-for="(fee, index) in form.charges" :key="index" class="space-y-2 rounded-xl bg-ink-50 p-2">
+              <div class="flex items-center gap-2">
+                <input
+                  v-model="fee.amount"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="Fee"
+                  aria-label="Fee amount"
+                  class="input w-24 tnum"
+                />
+                <input
+                  v-model="fee.label"
+                  placeholder="Service charge, bank fee…"
+                  aria-label="What the fee is for"
+                  maxlength="60"
+                  class="input min-w-0 flex-1"
+                />
+                <button type="button" class="shrink-0 text-xs font-semibold text-negative-600" @click="removeCharge(index)">Remove</button>
+              </div>
+              <select v-if="!solo" v-model="fee.user_id" aria-label="Who pays the fee" class="input">
+                <option :value="null">Shared like the bill</option>
+                <option v-for="person in involvedPeople" :key="person.id" :value="person.id">All on {{ person.name }}</option>
+              </select>
+            </div>
+            <button type="button" class="text-xs font-semibold text-brand-600" @click="addCharge">+ Add a fee or charge</button>
+            <p v-if="form.charges.length && Number(form.amount) > 0" class="text-xs text-ink-500">
+              <span class="tnum font-semibold text-ink-700">{{ totalWithCharges }}</span> in all. Fees sit on top of the
+              amount above and count as paid by whoever paid the bill.
+            </p>
           </div>
 
           <div v-if="groupList.length">
