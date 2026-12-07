@@ -13,7 +13,7 @@ separate frontend, no API-only backend, and no SPA.
 
 ## Running it locally
 
-Requires Ruby 3.4.2, Node 22, and PostgreSQL.
+Requires Ruby 3.4.13, Node 22, and PostgreSQL.
 
 ```bash
 bundle install

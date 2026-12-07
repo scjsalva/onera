@@ -1,8 +1,8 @@
 source "https://rubygems.org"
 
-ruby "3.4.2"
+ruby "3.4.13"
 
-gem "rails", "~> 8.0.5"
+gem "rails", "~> 8.1.0"
 gem "pg", "~> 1.5"
 # json 3.x removed JSON::State#quirks_mode, which Rails 8.0 still calls.
 gem "json", "~> 2.9"
