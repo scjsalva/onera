@@ -1,0 +1,10 @@
+# When the app keeps itself awake. Render's free instance sleeps after 15
+# minutes without a request; inside a window the app requests its own public
+# URL every interval, which counts. Something outside still has to wake it
+# at the start of each day (cron-job.org, at 07:00 12:00 16:00 21:00), since
+# a sleeping app runs nothing. Times are Manila time; `to` is inclusive.
+shared:
+  time_zone: Asia/Manila
+  interval_minutes: 10
+  windows:
+    - { from: 2026-12-22, to: 2027-01-10, hours: "07:00-23:00" }
