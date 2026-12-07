@@ -65,6 +65,13 @@ class PaymentReceiptTest < ActionDispatch::IntegrationTest
     assert_equal 0, PaymentProof.count
   end
 
+  test "the upload component is told why a picture was refused" do
+    post payment_proofs_path(format: :json), params: { settlement_id: @payment.id, file: picture(type: "application/pdf") }
+
+    assert_response :unprocessable_entity
+    assert_match "JPEG, PNG or WebP", response.parsed_body["error"]
+  end
+
   test "only whoever added a picture can remove it" do
     post payment_proofs_path, params: { settlement_id: @payment.id, file: picture }
     proof = PaymentProof.last

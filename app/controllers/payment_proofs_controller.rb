@@ -19,10 +19,17 @@ class PaymentProofsController < ApplicationController
     )
     proof.data = file.read if proof.valid?
 
-    if proof.errors.none? && proof.save
-      redirect_to helpers.payment_path(settlement), notice: "Picture added."
-    else
-      redirect_to helpers.payment_path(settlement), alert: proof.errors.full_messages.to_sentence
+    saved = proof.errors.none? && proof.save
+    respond_to do |format|
+      format.json do
+        next render(json: { url: helpers.payment_path(settlement) }) if saved
+
+        render json: { error: proof.errors.full_messages.to_sentence }, status: :unprocessable_entity
+      end
+      format.html do
+        flash = saved ? { notice: "Picture added." } : { alert: proof.errors.full_messages.to_sentence }
+        redirect_to helpers.payment_path(settlement), **flash
+      end
     end
   end
 

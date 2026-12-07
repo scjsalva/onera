@@ -42,10 +42,12 @@ async function upload(event) {
     body.append('settlement_id', props.settlementId);
     body.append('file', blob, file.name.replace(/\.[^.]+$/, '') + '.jpg');
 
-    const response = await fetch(props.action, { method: 'POST', body, redirect: 'follow' });
-    window.Turbo ? window.Turbo.visit(response.url, { action: 'replace' }) : (window.location = response.url);
-  } catch {
-    error.value = 'That picture could not be added. Try a screenshot or a JPEG.';
+    const response = await fetch(props.action, { method: 'POST', body, headers: { Accept: 'application/json' } });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    window.Turbo ? window.Turbo.visit(data.url, { action: 'replace' }) : (window.location = data.url);
+  } catch (failure) {
+    error.value = failure.message || 'That picture could not be added. Try a screenshot or a JPEG.';
     busy.value = false;
   } finally {
     if (input.value) input.value.value = '';
