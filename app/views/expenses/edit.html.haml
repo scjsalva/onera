@@ -25,4 +25,4 @@
                      payers: @expense.expense_payers.map { |p| { user_id: p.user_id, amount: p.amount.to_input } },
                      participants: @expense.expense_participants.map { |p| { user_id: p.user_id, split_value: p.split_value&.to_s("F") } }
                    }),
-                   "@close" => "window.location = '#{expense_path(@expense)}'" }
+                   "@close" => "$root.visit('#{expense_path(@expense)}')" }

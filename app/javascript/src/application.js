@@ -24,6 +24,10 @@ function createRoot() {
         this.userMenuOpen = false;
         this.mobileNavOpen = false;
       },
+      // For handlers written in the page itself, which cannot reach window.
+      visit(path) {
+        Turbo.visit(path);
+      },
     },
   });
 
