@@ -50,6 +50,15 @@ class InstallmentPlanWriterTest < ActiveSupport::TestCase
     travel_to(Date.current + 1.month) { assert_equal(-33_333, alice_net) }
   end
 
+  test "a month arrives at midnight in Manila, not in UTC" do
+    travel_to(Time.find_zone("Asia/Manila").parse("2026-12-08 01:00")) do
+      first = write(terms: 2, start_on: Date.new(2026, 12, 8)).expense
+
+      refute first.upcoming?
+      assert_equal(-16_667, alice_net)
+    end
+  end
+
   test "lists show what has arrived and the first installment of a plan still to start" do
     write(terms: 3, start_on: Date.current + 1.month)
 
