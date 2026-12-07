@@ -56,9 +56,10 @@ Rails.application.routes.draw do
 
   # Payments between two friends outside any group. Group payments are nested
   # under their group below.
-  resources :settlements, only: %i[index new create edit update] do
+  resources :settlements, only: %i[index show new create edit update] do
     member { patch :void }
   end
+  resources :payment_proofs, only: %i[show create destroy]
 
   get "balances", to: "balances#index"
   get "activity", to: "activity#index"
@@ -66,7 +67,7 @@ Rails.application.routes.draw do
 
   resources :groups do
     resources :memberships, only: %i[index create destroy]
-    resources :settlements, only: %i[index new create edit update] do
+    resources :settlements, only: %i[index show new create edit update] do
       member { patch :void }
     end
 

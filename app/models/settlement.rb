@@ -19,6 +19,7 @@ class Settlement < ApplicationRecord
                                 primary_key: :code, optional: true, inverse_of: false
 
   has_many :revisions, as: :revisable, dependent: :destroy
+  has_many :payment_proofs, dependent: :destroy
 
   validates :amount_minor, numericality: { greater_than: 0, only_integer: true }
   validates :base_amount_minor, numericality: { greater_than: 0, only_integer: true }
@@ -35,6 +36,9 @@ class Settlement < ApplicationRecord
   scope :recent_first, -> { order(settled_on: :desc, created_at: :desc, id: :desc) }
   scope :involving, ->(user_id) { where(payer_id: user_id).or(where(recipient_id: user_id)) }
   scope :in_period, ->(from, to) { where(settled_on: from..to) }
+  # Every payment this person may look at: their groups', and their own
+  # payments with friends.
+  scope :visible_to, ->(user) { where(group_id: user.groups.select(:id)).or(direct.involving(user.id)) }
 
   def voided? = voided_at.present?
 

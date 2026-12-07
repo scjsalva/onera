@@ -1,6 +1,6 @@
 - mine = settlement_involves?(settlement, current_user)
 
-.flex.items-center.gap-3.bg-surface.px-4.py-3{ data: { reveal: true } }
+= link_to payment_path(settlement), class: "flex items-center gap-3 bg-surface px-4 py-3 transition hover:bg-ink-200/40", data: { reveal: true } do
   %span.grid.h-10.w-10.shrink-0.place-items-center.rounded-xl{ class: settlement.voided? ? "bg-ink-200 text-ink-400" : "bg-positive-50 text-positive-600" }
     %svg.icon-lg{ fill: "none", stroke: "currentColor", "stroke-width" => "2", viewBox: "0 0 24 24" }
       %path{ "stroke-linecap" => "round", "stroke-linejoin" => "round", d: "M8 7h12m0 0l-3-3m3 3l-3 3M16 17H4m0 0l3 3m-3-3l3-3" }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -251,6 +251,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "payment_proofs", force: :cascade do |t|
+    t.bigint "settlement_id", null: false
+    t.bigint "uploaded_by_id"
+    t.string "filename", null: false
+    t.string "content_type", null: false
+    t.integer "byte_size", null: false
+    t.binary "data", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["settlement_id"], name: "index_payment_proofs_on_settlement_id"
+    t.index ["uploaded_by_id"], name: "index_payment_proofs_on_uploaded_by_id"
+  end
+
   create_table "recovery_codes", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "code_digest", null: false
@@ -375,6 +388,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   add_foreign_key "notifications", "groups"
   add_foreign_key "notifications", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "payment_proofs", "settlements"
+  add_foreign_key "payment_proofs", "users", column: "uploaded_by_id"
   add_foreign_key "recovery_codes", "users"
   add_foreign_key "revisions", "users", column: "actor_id"
   add_foreign_key "settlements", "currencies", column: "base_currency_code", primary_key: "code"
