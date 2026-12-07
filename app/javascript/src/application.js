@@ -4,6 +4,7 @@ import http from '@/lib/http';
 import { startRevealObserver } from '@/lib/reveal';
 import { applyTheme, watchSystemTheme } from '@/lib/theme';
 import { formatMoney, formatMinor } from '@/lib/money';
+import { PAGE_DELIMITERS } from '@/lib/page_template';
 
 // Mirrors the Rails-monolith pattern: one Vue app mounted over the server
 // rendered layout, with components dropped into HAML as custom elements.
@@ -25,6 +26,8 @@ function createRoot() {
       },
     },
   });
+
+  app.config.compilerOptions.delimiters = PAGE_DELIMITERS;
 
   for (const [path, module] of Object.entries(modules)) {
     const name = path.split('/').pop().replace(/\.vue$/, '');
