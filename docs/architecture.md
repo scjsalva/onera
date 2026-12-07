@@ -59,6 +59,7 @@ Named for what they do, not for a pattern:
 | `MinorUnitAllocator` | Apportion a whole into weighted parts that sum back to it |
 | `CurrencyConverter` | Convert between currencies at an explicit rate |
 | `ExchangeRateProvider` | Resolve a rate from the table; triangulate via PHP |
+| `LiveRates` | Pull the ECB's rates for a date from Frankfurter into the table, once |
 | `ExpenseWriter` | Shared create/update machinery — validate, convert, rebuild children |
 | `ExpenseCreator` / `ExpenseUpdater` / `ExpenseVoider` | The three write paths |
 | `SettlementCreator` / `SettlementUpdater` / `SettlementVoider` | Same, for payments |

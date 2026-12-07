@@ -2,10 +2,8 @@
 
 # The only place the app resolves an exchange rate it was not handed.
 #
-# Rates come from the exchange_rates table, which is seeded and can be edited
-# by hand. There is no live feed wired up, so nothing in the UI claims rates
-# are live. Swapping in a real provider means implementing #remote_rate here
-# and leaving every caller untouched.
+# Rates come from the exchange_rates table: seeded reference rates, plus the
+# ECB's daily rates that LiveRates pulls in the first time a date is needed.
 class ExchangeRateProvider
   PIVOT_CODE = "PHP"
 
@@ -18,6 +16,7 @@ class ExchangeRateProvider
   def rate
     return BigDecimal(1) if from_code == to_code
 
+    LiveRates.ensure!(on)
     direct_rate || inverse_rate || pivot_rate
   end
 

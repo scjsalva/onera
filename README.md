@@ -116,10 +116,13 @@ Consolidating is optional. Settle-up offers two routes: pay each currency
 separately and convert nothing, or convert everything into one currency
 (defaulting to the group's, editable at that step).
 
-There is no live rate feed. Rates come from the `exchange_rates` table and can
-be typed in by hand, so nothing in the UI claims they are live. Unseeded pairs
-are triangulated through PHP. Wiring up a provider means implementing one method
-in `ExchangeRateProvider`.
+Rates come from the `exchange_rates` table. The first time a date is needed,
+`LiveRates` pulls the European Central Bank's reference rates for it from
+[Frankfurter](https://frankfurter.dev) — free, no key, nothing to set up — and
+stores them, so the rate behind every figure stays on file. There is no
+schedule, since the free host sleeps; if the feed is unreachable the older
+rates in the table are used. Pairs are triangulated through PHP, and
+`LIVE_RATES=0` turns the fetch off.
 
 ## How it moves
 
