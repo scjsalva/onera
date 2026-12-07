@@ -1,0 +1,29 @@
+- page_title "Admin · People"
+- content_for :heading, "Admin"
+- content_for :back_path, profile_path
+
+= render "admin/nav"
+
+%section{ data: { reveal: true } }
+  %h2.mb-2.text-sm.font-semibold.text-ink-900= "Everyone (#{@users.size})"
+  %ul.card.divide-y.divide-ink-200.overflow-hidden
+    - @users.each do |user|
+      %li.flex.items-center.gap-3.px-4.py-3
+        = avatar_tag(user, size: :sm)
+        %span.min-w-0.flex-1
+          %span.flex.items-center.gap-2
+            %span.truncate.font-medium{ class: user.archived_at ? "text-ink-400" : "text-ink-900" }= user.name
+            - if user.admin?
+              %span.pill.bg-brand-50.text-brand-700 Admin
+            - if user.archived_at
+              %span.pill.bg-ink-200.text-ink-600 Closed
+          %span.block.truncate.text-xs.text-ink-500
+            = "@#{user.username}"
+            - if user.email.present?
+              = "· #{user.email}"
+          %span.block.text-xs.text-ink-400
+            = "Joined #{user.created_at.strftime('%-d %b %Y')}"
+            = "· last in #{user.last_sign_in_at ? user.last_sign_in_at.strftime('%-d %b %Y, %H:%M') : 'never'}"
+        %span.shrink-0.text-right.text-xs.text-ink-500
+          %span.block= pluralize(@group_counts.fetch(user.id, 0), "group")
+          %span.block= pluralize(@expense_counts.fetch(user.id, 0), "expense")
