@@ -45,7 +45,7 @@ class GroupsController < ApplicationController
 
   def expenses
     @filter = expense_filter
-    @expenses = ExpenseQuery.new(@group.expenses, filter: @filter).call
+    @expenses = ExpenseQuery.new(@group.expenses.listed, filter: @filter).call
                             .recent_first
                             .includes(:category, :currency, :base_currency, :group,
                                       expense_payers: :user, expense_splits: :user)
@@ -139,8 +139,8 @@ class GroupsController < ApplicationController
   end
 
   def group_expenses
-    @group.expenses.active.includes(:category, :currency, :base_currency, :group,
-                                    expense_payers: :user, expense_splits: :user)
+    @group.expenses.active.listed.includes(:category, :currency, :base_currency, :group,
+                                           expense_payers: :user, expense_splits: :user)
   end
 
   def group_params

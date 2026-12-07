@@ -60,6 +60,21 @@ const form = ref({
   split_method: existing?.split_method ?? 'equal',
   payers: existing?.payers ?? [],
   participants: existing?.participants ?? [],
+  // Blank means a single expense. The date field doubles as the first due date.
+  terms: existing?.installments?.terms ?? '',
+});
+
+// A plan stays a plan once saved: turning it back into one expense would mean
+// voiding every month but one, which is better done by voiding and re-adding.
+const inPlan = Boolean(existing?.installments);
+const installments = ref(inPlan);
+const termsValid = computed(() => {
+  const terms = Number(form.value.terms);
+  return Number.isInteger(terms) && terms >= 2 && terms <= 120;
+});
+const perInstallment = computed(() => {
+  if (!installments.value || !termsValid.value || !(Number(form.value.amount) > 0)) return null;
+  return formatMinor(Math.floor(toMinor(form.value.amount, exponent.value) / Number(form.value.terms)), activeCurrency.value);
 });
 
 const personal = computed(() => !form.value.group_id);
@@ -228,7 +243,9 @@ onMounted(() => {
 
 const conversion = computed(() => preview.value?.conversion);
 
-const canContinue = computed(() => form.value.description.trim() && Number(form.value.amount) > 0);
+const canContinue = computed(
+  () => form.value.description.trim() && Number(form.value.amount) > 0 && (!installments.value || termsValid.value)
+);
 const canSave = computed(() => canContinue.value && (solo.value || preview.value?.valid));
 
 const formEl = ref(null);
@@ -257,6 +274,10 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
       <input type="hidden" name="expense[spent_on]" :value="form.spent_on" />
       <input type="hidden" name="expense[category_id]" :value="form.category_id ?? ''" />
       <input type="hidden" name="expense[notes]" :value="form.notes ?? ''" />
+      <template v-if="installments">
+        <input type="hidden" name="expense[installments][terms]" :value="form.terms" />
+        <input type="hidden" name="expense[installments][start_on]" :value="form.spent_on" />
+      </template>
       <template v-for="(payer, index) in form.payers" :key="`p${payer.user_id}`">
         <input type="hidden" :name="`expense[payers][${index}][user_id]`" :value="payer.user_id" />
         <input type="hidden" :name="`expense[payers][${index}][amount]`" :value="payer.amount" />
@@ -312,7 +333,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="label">Date</label>
+              <label class="label">{{ installments ? 'First installment' : 'Date' }}</label>
               <input v-model="form.spent_on" type="date" class="input" />
             </div>
             <div>
@@ -324,6 +345,31 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                 </option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
+              <input v-model="installments" type="checkbox" :disabled="inPlan" class="rounded border-ink-300" />
+              Pay in monthly installments
+            </label>
+            <Transition name="fade-slide">
+              <div v-if="installments" class="mt-2 flex items-center gap-3">
+                <input
+                  v-model="form.terms"
+                  type="number"
+                  inputmode="numeric"
+                  min="2"
+                  max="120"
+                  placeholder="Months"
+                  aria-label="Number of installments"
+                  class="input w-28"
+                />
+                <p class="min-w-0 flex-1 text-xs leading-relaxed text-ink-500">
+                  <template v-if="perInstallment">About {{ perInstallment }} a month. </template>
+                  Each month counts towards balances once its date arrives.
+                </p>
+              </div>
+            </Transition>
           </div>
 
           <div v-if="groupList.length">
@@ -487,7 +533,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
               <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
             </svg>
-            {{ existing ? 'Save changes' : 'Add expense' }}
+            {{ existing ? 'Save changes' : installments ? 'Add installments' : 'Add expense' }}
           </span>
         </button>
       </div>

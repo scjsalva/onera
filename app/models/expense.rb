@@ -10,6 +10,7 @@ class Expense < ApplicationRecord
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :voided_by, class_name: "User", optional: true
   belongs_to :rate_locked_by, class_name: "User", optional: true
+  belongs_to :installment_plan, optional: true
   belongs_to :currency, foreign_key: :currency_code, primary_key: :code, inverse_of: :expenses
   belongs_to :base_currency, class_name: "Currency", foreign_key: :base_currency_code,
                              primary_key: :code, inverse_of: false
@@ -50,10 +51,24 @@ class Expense < ApplicationRecord
   scope :paid_by, ->(user_id) { where(id: ExpensePayer.where(user_id:).select(:expense_id)) }
   scope :shared_with, ->(user_id) { where(id: ExpenseSplit.where(user_id:).select(:expense_id)) }
 
+  # An installment counts once its date arrives. Ordinary expenses count
+  # whatever their date, as they always have.
+  scope :arrived, -> { where("expenses.installment_plan_id IS NULL OR expenses.spent_on <= ?", Date.current) }
+  scope :counted, -> { active.arrived }
+  # Lists show what has arrived plus the first installment of every plan, so a
+  # plan starting next month is still visible somewhere.
+  scope :listed, lambda {
+    where("expenses.installment_plan_id IS NULL OR expenses.spent_on <= ? OR expenses.installment_number = 1",
+          Date.current)
+  }
+
   scope :rate_locked, -> { where.not(rate_locked_at: nil) }
   scope :awaiting_rate_lock, -> { active.where(rate_locked_at: nil).where("currency_code <> base_currency_code") }
 
   def personal? = group_id.nil?
+
+  def installment? = installment_plan_id.present?
+  def upcoming? = installment? && spent_on > Date.current
 
   # A direct expense is one without a group that is shared with somebody.
   def direct? = group_id.nil? && expense_splits.map(&:user_id).uniq.size > 1

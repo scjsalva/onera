@@ -103,9 +103,9 @@ class DashboardCalculator
   # Expenses with no group that this person is on, whether they own them or
   # are only sharing them.
   def personal_expenses
-    Expense.active.personal
+    Expense.counted.personal
            .where(owner_id: user.id)
-           .or(Expense.active.personal.where(id: ExpenseSplit.where(user_id: user.id).select(:expense_id)))
+           .or(Expense.counted.personal.where(id: ExpenseSplit.where(user_id: user.id).select(:expense_id)))
   end
 
   def direct_ledger = @direct_ledger ||= DirectLedger.new(user)
@@ -165,7 +165,7 @@ class DashboardCalculator
   end
 
   def recent_expenses(limit: 8, filter: ExpenseFilter.new)
-    ExpenseQuery.new(visible_expenses.involving(user.id), filter:).call
+    ExpenseQuery.new(visible_expenses.listed.involving(user.id), filter:).call
                 .recent_first.limit(limit)
                 .includes(:group, :category, :currency, :base_currency,
                           expense_payers: :user, expense_splits: :user)
@@ -195,7 +195,7 @@ class DashboardCalculator
   end
 
   def spend_by_category(filter: ExpenseFilter.new)
-    rows = ExpenseQuery.new(visible_expenses.involving(user.id), filter:).call
+    rows = ExpenseQuery.new(visible_expenses.arrived.involving(user.id), filter:).call
                        .group("categories.name", "expenses.currency_code")
                        .sum("expenses.amount_minor")
 
@@ -205,7 +205,7 @@ class DashboardCalculator
 
   def spend_by_month(months: 6, filter: ExpenseFilter.new)
     start = months.months.ago.beginning_of_month.to_date
-    rows = ExpenseQuery.new(visible_expenses.involving(user.id).where(spent_on: start..), filter:).call
+    rows = ExpenseQuery.new(visible_expenses.arrived.involving(user.id).where(spent_on: start..), filter:).call
                        .group(Arel.sql("date_trunc('month', expenses.spent_on)"), "expenses.currency_code")
                        .sum("expenses.amount_minor")
 

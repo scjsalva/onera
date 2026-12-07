@@ -53,6 +53,27 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert_equal [ 45_000, 45_000 ], expense.expense_splits.pluck(:amount_minor)
   end
 
+  test "a form-shaped post with installments writes the plan, and its edit form shows the whole of it" do
+    assert_difference -> { Expense.count }, 3 do
+      post_expense(installments: { terms: "3", start_on: Date.current.to_s })
+    end
+    plan = InstallmentPlan.last
+    assert_equal 90_000, plan.expenses.sum(&:amount_minor)
+
+    get edit_expense_path(plan.expenses.second)
+    assert_response :success
+    assert_match "&quot;terms&quot;:3", response.body
+    assert_match "&quot;amount&quot;:&quot;900&quot;", response.body
+
+    patch expense_path(plan.expenses.second), params: { expense: {
+      group_id: @group.id, description: "Dinner", amount: "1200", currency_code: "PHP", split_method: "equal",
+      payers: { "0" => { user_id: @john.id, amount: "1200" } },
+      participants: { "0" => { user_id: @john.id }, "1" => { user_id: @alice.id } },
+      installments: { terms: "4", start_on: Date.current.to_s }
+    } }
+    assert_equal [ 30_000 ] * 4, plan.expenses.reload.map(&:amount_minor)
+  end
+
   test "nested parameters arrive as an index-keyed hash, not an array" do
     post_expense(payers: { "0" => { user_id: @john.id, amount: "500" },
                            "1" => { user_id: @alice.id, amount: "400" } })

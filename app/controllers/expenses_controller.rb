@@ -8,7 +8,7 @@ class ExpensesController < ApplicationController
   def index
     @filter = expense_filter
     @dashboard = DashboardCalculator.new(current_user)
-    @expenses = ExpenseQuery.new(@dashboard.visible_expenses.involving(current_user.id), filter: @filter).call
+    @expenses = ExpenseQuery.new(@dashboard.visible_expenses.listed.involving(current_user.id), filter: @filter).call
                             .recent_first
                             .includes(:category, :currency, :base_currency, :group,
                                       expense_payers: :user, expense_splits: :user)
@@ -40,7 +40,8 @@ class ExpensesController < ApplicationController
                            alert: "#{group.name} is archived. Reopen it from its settings to add expenses."
     end
 
-    result = ExpenseCreator.call(**writer_args, actor: current_user, params: expense_params)
+    writer = installments? ? InstallmentPlanWriter : ExpenseCreator
+    result = writer.call(**writer_args, actor: current_user, params: expense_params)
 
     if result.success?
       redirect_to destination_for(result.expense), notice: "#{result.expense.description} added."
@@ -55,7 +56,8 @@ class ExpensesController < ApplicationController
                          alert: "#{@expense.group.name} is archived, so its expenses can't be changed."
     end
 
-    result = ExpenseUpdater.call(expense: @expense, actor: current_user, params: expense_params)
+    writer = @expense.installment? || installments? ? InstallmentPlanWriter : ExpenseUpdater
+    result = writer.call(expense: @expense, actor: current_user, params: expense_params)
 
     if result.success?
       redirect_to expense_path(@expense), notice: "Expense updated."
@@ -113,7 +115,10 @@ class ExpensesController < ApplicationController
     params.require(:expense).permit(
       :group_id, :description, :notes, :category_id, :currency_code, :amount,
       :spent_on, :spent_time, :split_method, :exchange_rate,
-      payers: %i[user_id amount], participants: %i[user_id split_value]
+      payers: %i[user_id amount], participants: %i[user_id split_value],
+      installments: %i[terms start_on]
     )
   end
+
+  def installments? = expense_params.dig(:installments, :terms).present?
 end

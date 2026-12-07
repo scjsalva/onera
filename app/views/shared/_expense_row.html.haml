@@ -11,6 +11,8 @@
       %span.truncate.font-medium{ class: expense.voided? ? "text-ink-400 line-through" : "text-ink-900" }= expense.description
       - if expense.voided?
         %span.pill.bg-ink-200.text-ink-600 Voided
+      - elsif expense.upcoming?
+        %span.pill.bg-sand-100.text-sand-600{ title: "Counts towards balances from #{expense.spent_on.strftime('%-d %b %Y')}" } Upcoming
       - if expense.personal?
         %span.pill.bg-ink-200.text-ink-500 Just you
     %span.flex.items-center.text-xs.text-ink-500{ class: "gap-1.5 mt-0.5" }
