@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -136,6 +136,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
     t.string "rate_source", default: "indicative", null: false
     t.bigint "rate_locked_by_id"
     t.bigint "owner_id"
+    t.bigint "installment_plan_id"
+    t.integer "installment_number"
     t.index ["category_id"], name: "index_expenses_on_category_id"
     t.index ["created_by_id"], name: "index_expenses_on_created_by_id"
     t.index ["currency_code"], name: "index_expenses_on_currency_code"
@@ -143,12 +145,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
     t.index ["group_id", "spent_on"], name: "index_expenses_on_group_id_and_spent_on"
     t.index ["group_id", "voided_at"], name: "index_expenses_on_group_id_and_voided_at"
     t.index ["group_id"], name: "index_expenses_on_group_id"
+    t.index ["installment_plan_id", "installment_number"], name: "index_expenses_on_installment_plan_id_and_installment_number", unique: true
+    t.index ["installment_plan_id"], name: "index_expenses_on_installment_plan_id"
     t.index ["owner_id", "spent_on"], name: "index_expenses_on_owner_id_and_spent_on"
     t.index ["owner_id"], name: "index_expenses_on_owner_id"
     t.index ["rate_locked_by_id"], name: "index_expenses_on_rate_locked_by_id"
     t.index ["spent_on"], name: "index_expenses_on_spent_on"
     t.index ["voided_at"], name: "index_expenses_on_voided_at"
     t.index ["voided_by_id"], name: "index_expenses_on_voided_by_id"
+    t.check_constraint "(installment_plan_id IS NULL) = (installment_number IS NULL)", name: "expenses_installment_complete"
     t.check_constraint "amount_minor > 0", name: "expenses_amount_positive"
     t.check_constraint "base_amount_minor > 0", name: "expenses_base_amount_positive"
     t.check_constraint "exchange_rate > 0::numeric", name: "expenses_rate_positive"
@@ -170,7 +175,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
     t.index ["requester_id", "addressee_id"], name: "index_friendships_on_requester_id_and_addressee_id", unique: true
     t.index ["requester_id"], name: "index_friendships_on_requester_id"
     t.check_constraint "requester_id <> addressee_id", name: "friendships_distinct_people"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying]::text[])", name: "friendships_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text])", name: "friendships_status_valid"
   end
 
   create_table "group_memberships", force: :cascade do |t|
@@ -196,6 +201,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
     t.index ["base_currency_code"], name: "index_groups_on_base_currency_code"
     t.index ["created_by_id"], name: "index_groups_on_created_by_id"
     t.check_constraint "length(btrim(name::text)) > 0", name: "groups_name_present"
+  end
+
+  create_table "installment_plans", force: :cascade do |t|
+    t.integer "terms", null: false
+    t.date "start_on", null: false
+    t.jsonb "inputs", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "terms >= 2 AND terms <= 120", name: "installment_plans_terms_range"
   end
 
   create_table "invitations", force: :cascade do |t|
@@ -342,6 +356,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_09_14_120030) do
   add_foreign_key "expenses", "currencies", column: "base_currency_code", primary_key: "code"
   add_foreign_key "expenses", "currencies", column: "currency_code", primary_key: "code"
   add_foreign_key "expenses", "groups"
+  add_foreign_key "expenses", "installment_plans"
   add_foreign_key "expenses", "users", column: "created_by_id"
   add_foreign_key "expenses", "users", column: "owner_id"
   add_foreign_key "expenses", "users", column: "rate_locked_by_id"

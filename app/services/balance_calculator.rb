@@ -84,7 +84,7 @@ class BalanceCalculator
 
     def expense_totals
       @expense_totals ||= by_group(
-        Expense.active.where(group_id: ids).group(:group_id, :currency_code).sum(:amount_minor)
+        Expense.counted.where(group_id: ids).group(:group_id, :currency_code).sum(:amount_minor)
       )
     end
 
@@ -96,14 +96,14 @@ class BalanceCalculator
 
     def paid_totals
       @paid_totals ||= nest_by_group(
-        ExpensePayer.joins(:expense).merge(Expense.active).where(expenses: { group_id: ids })
+        ExpensePayer.joins(:expense).merge(Expense.counted).where(expenses: { group_id: ids })
                     .group("expenses.group_id", "expenses.currency_code", :user_id).sum(:amount_minor)
       )
     end
 
     def share_totals
       @share_totals ||= nest_by_group(
-        ExpenseSplit.joins(:expense).merge(Expense.active).where(expenses: { group_id: ids })
+        ExpenseSplit.joins(:expense).merge(Expense.counted).where(expenses: { group_id: ids })
                     .group("expenses.group_id", "expenses.currency_code", :user_id).sum(:amount_minor)
       )
     end
@@ -229,7 +229,7 @@ class BalanceCalculator
   private
 
   attr_reader :group, :preloaded
-  def expenses = @expenses ||= group.expenses.active
+  def expenses = @expenses ||= group.expenses.counted
   def settlements = @settlements ||= group.settlements
 
   def position_for(user, currency)

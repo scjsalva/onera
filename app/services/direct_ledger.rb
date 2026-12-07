@@ -16,9 +16,9 @@ class DirectLedger
   end
 
   def expenses
-    @expenses ||= Expense.active.personal
+    @expenses ||= Expense.counted.personal
                          .where(id: ExpenseSplit.where(user_id: @user.id).select(:expense_id))
-                         .or(Expense.active.personal.where(owner_id: @user.id))
+                         .or(Expense.counted.personal.where(owner_id: @user.id))
                          .includes(:expense_payers, :expense_splits, :currency)
   end
 

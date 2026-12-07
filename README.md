@@ -151,6 +151,21 @@ as something that happened *between* the expenses rather than as one of them.
 Filters that describe an expense (a category, a currency, who paid) hide the
 settlements, since those filters have no meaning for a payment.
 
+## Installments
+
+Any expense can be paid monthly: tick it in the form, pick the number of
+months, and the date becomes the first one. Every installment is written
+straight away as an ordinary expense dated the day it falls due, because the
+free host sleeps and nothing could be relied on to create one later. An
+installment counts towards balances once its date arrives, which is worked
+out when a page is read.
+
+The whole expense is split once and then spread over the months, so no month
+and nobody's share drifts by a rounding cent. Editing any installment edits the
+plan: months are rewritten in place, ones past a shorter plan are voided, and
+voiding one voids them all. Lists show what has arrived plus the first month
+of a plan that has not started; the expense page shows the full schedule.
+
 ## Archiving a group
 
 For a trip that is over. From **Settings** inside a group:

@@ -19,8 +19,11 @@ class ExpenseVoider
     return Result.new(expense:, errors: [ "This expense is already voided" ]) if expense.voided?
 
     ActiveRecord::Base.transaction do
-      expense.update!(voided_at: Time.current, voided_by: actor, void_reason: reason)
-      RevisionRecorder.record(expense, action: "voided", actor:, changed_fields: { void_reason: reason })
+      siblings.active.each do |record|
+        record.update!(voided_at: Time.current, voided_by: actor, void_reason: reason)
+        RevisionRecorder.record(record, action: "voided", actor:, changed_fields: { void_reason: reason })
+      end
+      expense.reload
       Notifier.expense_voided(expense, actor:)
       ActivityRecorder.record(
         action: "expense.voided",
@@ -37,8 +40,11 @@ class ExpenseVoider
     return Result.new(expense:, errors: [ "This expense is not voided" ]) unless expense.voided?
 
     ActiveRecord::Base.transaction do
-      expense.update!(voided_at: nil, voided_by: nil, void_reason: nil)
-      RevisionRecorder.record(expense, action: "restored", actor:)
+      siblings.voided.each do |record|
+        record.update!(voided_at: nil, voided_by: nil, void_reason: nil)
+        RevisionRecorder.record(record, action: "restored", actor:)
+      end
+      expense.reload
       ActivityRecorder.record(
         action: "expense.restored",
         summary: "#{actor&.name || 'Someone'} restored #{expense.description}",
@@ -52,4 +58,13 @@ class ExpenseVoider
   private
 
   attr_reader :expense, :actor, :reason
+
+  # An installment is voided or restored with the rest of its plan: one
+  # month on its own would leave the plan saying one thing and the ledger
+  # another. Installments a shortened plan left behind stay voided.
+  def siblings
+    return Expense.where(id: expense.id) unless expense.installment?
+
+    expense.installment_plan.expenses.where(installment_number: ..expense.installment_plan.terms)
+  end
 end

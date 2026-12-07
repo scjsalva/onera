@@ -22,6 +22,8 @@
       - else
         %span.pill.bg-ink-100.text-ink-500 Personal
       %span.pill.bg-ink-100.text-ink-600= relative_day(@expense.spent_on)
+      - if @expense.upcoming?
+        %span.pill.bg-sand-100.text-sand-600 Upcoming
 
     - if @expense.converted?
       .mt-4.rounded-xl.bg-ink-50.p-3
@@ -61,6 +63,24 @@
               - if split.user_id == current_user.id
                 %span.text-xs.font-normal.text-ink-400  (you)
             %span.font-semibold.text-ink-900.tnum= split.amount.format
+
+  - if (plan = @expense.installment_plan)
+    %section{ data: { reveal: true } }
+      .mb-2.flex.items-baseline.justify-between
+        %h2.text-sm.font-semibold.text-ink-900 Installments
+        %span.text-xs.text-ink-500= "#{plan.terms} monthly from #{plan.start_on.strftime('%-d %b %Y')}"
+      %p.mb-2.text-xs.text-ink-500
+        Each one counts towards balances from its date. Editing or voiding changes the whole plan.
+      .card.divide-y.divide-ink-100.overflow-hidden
+        - plan.expenses.includes(:currency).each do |installment|
+          = link_to expense_path(installment), class: "flex items-center gap-3 px-4 py-2.5 transition hover:bg-ink-200/40 #{'bg-brand-50/60' if installment == @expense}" do
+            %span.w-10.shrink-0.text-sm.font-medium.text-ink-500.tnum= "#{installment.installment_number}/#{plan.terms}"
+            %span.flex-1.text-sm{ class: installment.voided? ? "text-ink-400 line-through" : "text-ink-800" }= installment.spent_on.strftime("%-d %b %Y")
+            - if installment.voided?
+              %span.pill.bg-ink-200.text-ink-600 Voided
+            - elsif installment.upcoming?
+              %span.pill.bg-sand-100.text-sand-600 Upcoming
+            %span.text-sm.font-semibold.text-ink-900.tnum= installment.amount.format
 
   %section{ data: { reveal: true } }
     %h2.mb-2.text-sm.font-semibold.text-ink-900 History
