@@ -36,7 +36,7 @@ class InstallmentPlanWriter < ExpenseWriter
     first = nil
     ActiveRecord::Base.transaction do
       plan = @plan || InstallmentPlan.new
-      plan.update!(terms:, start_on: schedule_start, inputs: params)
+      plan.update!(terms:, start_on: schedule_start, inputs: params.merge(fees: fees.map { _1.except(:amount_minor) }))
 
       slices.each_with_index do |slice, index|
         installment = write(plan, index + 1, slice)
@@ -65,9 +65,23 @@ class InstallmentPlanWriter < ExpenseWriter
 
   def validate_schedule!
     errors << "Choose between 2 and 120 installments" unless InstallmentPlan::TERMS.cover?(terms)
-    return unless errors.empty? && amount_minor < terms
+    if errors.empty? && amount_minor < terms
+      errors << "That amount is too small to split into #{terms} installments"
+    end
+    errors << "Give each fee an amount above zero" if fees.any? { !_1[:amount_minor].positive? }
+    errors << "Put each fee on an installment from 1 to #{terms}" if fees.any? { !(1..terms).cover?(_1[:number]) }
+  end
 
-    errors << "That amount is too small to split into #{terms} installments"
+  # Charges on top of a particular month - a processing fee, late interest.
+  # Each is shared and paid in the same proportions as the plan itself.
+  def fees
+    @fees ||= rows(@schedule_params[:fees]).filter_map do |row|
+      row = row.to_h.symbolize_keys
+      next if row[:amount].blank?
+
+      { number: row[:number].to_i, amount: row[:amount].to_s.strip, label: row[:label].to_s.strip.first(60).presence,
+        amount_minor: currency ? MoneyAmount.from_major(row[:amount], currency).minor : 0 }
+    end
   end
 
   # One slice per month: its amount, who paid it and who shares it.
@@ -77,8 +91,17 @@ class InstallmentPlanWriter < ExpenseWriter
     payers = spread(months, payer_rows.to_h { |row| [ row[:user_id], row[:amount_minor] ] })
 
     (1..terms).map do |number|
-      { number:, amount_minor: months[number], splits: splits[number], payers: payers[number] }
+      slice = { number:, amount_minor: months[number], splits: splits[number], payers: payers[number] }
+      fees.select { _1[:number] == number }.reduce(slice) { |month, fee| add_fee(month, fee[:amount_minor]) }
     end
+  end
+
+  def add_fee(month, minor)
+    share = MinorUnitAllocator.allocate(total_minor: minor, weights: split_result.allocations.to_a)
+    paid = MinorUnitAllocator.allocate(total_minor: minor, weights: payer_rows.map { [ _1[:user_id], _1[:amount_minor] ] })
+    month.merge(amount_minor: month[:amount_minor] + minor,
+                splits: month[:splits].merge(share) { |_, a, b| a + b },
+                payers: month[:payers].merge(paid) { |_, a, b| a + b })
   end
 
   # Each month is shared out in proportion to what each person still has left,
@@ -125,8 +148,9 @@ class InstallmentPlanWriter < ExpenseWriter
 
   # One notification and one activity line for the plan, not one per month.
   def announce(first)
+    total = MoneyAmount.new(amount_minor + fees.sum { _1[:amount_minor] }, currency)
     summary = "#{actor&.name || 'Someone'} #{@plan ? 'edited' : 'added'} #{params[:description].to_s.strip} " \
-              "in #{terms} installments (#{MoneyAmount.new(amount_minor, currency).format})"
+              "in #{terms} installments (#{total.format})"
     @plan ? Notifier.expense_updated(first, actor:) : Notifier.expense_created(first, actor:)
     ActivityRecorder.record(
       action: @plan ? "expense.edited" : (personal? ? "personal_expense.created" : "expense.created"),

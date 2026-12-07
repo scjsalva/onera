@@ -110,6 +110,35 @@ class InstallmentPlanWriterTest < ActiveSupport::TestCase
     assert first.installment_plan.expenses.reload.all?(&:voided?)
   end
 
+  test "a fee sits on top of the month it was put on, shared like the rest of the plan" do
+    plan = write(amount: "900", terms: 3, installments: {
+      terms: 3, start_on: Date.current.to_s,
+      fees: { "0" => { number: "2", amount: "30", label: "Processing" } }
+    }).expense.installment_plan
+
+    assert_equal [ 30_000, 33_000, 30_000 ], plan.expenses.map(&:amount_minor)
+    assert_equal [ 11_000 ] * 3, plan.expenses.second.expense_splits.map(&:amount_minor)
+    assert_equal 33_000, plan.expenses.second.expense_payers.sum(&:amount_minor)
+    assert_equal [ { number: 2, amount: "30", label: "Processing" } ], plan.fees
+    assert_equal "30", plan.form_values.dig(:installments, :fees, 0, :amount)
+  end
+
+  test "editing a plan without its fee takes the fee back off" do
+    first = write(terms: 2, installments: { terms: 2, start_on: Date.current.to_s,
+                                             fees: [ { number: 1, amount: "50" } ] }).expense
+    edit(first, terms: 2)
+
+    assert_equal 100_000, first.installment_plan.expenses.reload.sum(&:amount_minor)
+  end
+
+  test "refuses a fee on a month the plan does not have, or of nothing" do
+    bad_month = write(terms: 2, installments: { terms: 2, start_on: Date.current.to_s, fees: [ { number: 3, amount: "5" } ] })
+    nothing = write(terms: 2, installments: { terms: 2, start_on: Date.current.to_s, fees: [ { number: 1, amount: "0" } ] })
+
+    assert_match(/from 1 to 2/, bad_month.errors.join)
+    assert_match(/above zero/, nothing.errors.join)
+  end
+
   test "refuses a plan it cannot split" do
     assert_match(/between 2 and 120/, write(terms: 1).errors.join)
     assert_match(/too small/, write(amount: "0.02", terms: 3).errors.join)
