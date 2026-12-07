@@ -38,6 +38,25 @@ class ExpenseWriter
     @amount_minor ||= MoneyAmount.from_major(params[:amount].presence || 0, currency).minor
   end
 
+  # Charges on top of the amount, in the expense's currency. The amount typed
+  # in, and what the payers put in, stay the bill before them.
+  def fee_rows
+    @fee_rows ||= rows(params[:fees]).filter_map do |row|
+      next if row[:amount].blank?
+
+      { label: row[:label].to_s.strip.first(60).presence, user_id: row[:user_id].presence&.to_i,
+        amount_minor: currency ? MoneyAmount.from_major(row[:amount], currency).minor : 0 }
+    end
+  end
+
+  def total_minor = amount_minor + fee_rows.sum { _1[:amount_minor] }
+
+  # Whoever paid the bill paid its fees too, in the same proportions.
+  def payer_fees
+    @payer_fees ||= MinorUnitAllocator.allocate(total_minor: total_minor - amount_minor,
+                                                weights: payer_rows.map { [ _1[:user_id], _1[:amount_minor] ] })
+  end
+
   # The conversion done here is indicative: it exists so the form can show
   # roughly what a foreign expense costs in the group's currency, and it is
   # recalculated on every edit. The rate that the money actually follows is
@@ -46,7 +65,7 @@ class ExpenseWriter
   # edit can never quietly re-convert a settled figure.
   def conversion
     @conversion ||= CurrencyConverter.call(
-      amount_minor:,
+      amount_minor: total_minor,
       from: currency,
       to: base_currency,
       rate: locked_rate || params[:exchange_rate].presence,
@@ -56,7 +75,7 @@ class ExpenseWriter
     # No rate on file for this pair. The expense is still perfectly valid in
     # its own currency, so it is stored unconverted and shows up at settle-up
     # as a currency that needs a rate before it can be consolidated.
-    CurrencyConverter::Result.new(amount_minor:, rate: BigDecimal(1))
+    CurrencyConverter::Result.new(amount_minor: total_minor, rate: BigDecimal(1))
   end
 
   # Overridden by ExpenseUpdater when editing an already-locked expense.
@@ -150,6 +169,13 @@ class ExpenseWriter
     end
 
     errors.concat(split_result.errors) unless split_result.valid?
+    validate_fees!
+  end
+
+  def validate_fees!
+    errors << "Give each fee an amount above zero" if fee_rows.any? { !_1[:amount_minor].positive? }
+    involved = (payer_rows + participant_rows).map { _1[:user_id] }
+    errors << "A fee can only go on someone on the expense" if fee_rows.any? { _1[:user_id] && involved.exclude?(_1[:user_id]) }
   end
 
   def apply_attributes(expense)
@@ -158,7 +184,7 @@ class ExpenseWriter
       notes: params[:notes].presence,
       category_id: params[:category_id].presence,
       currency_code: currency.code,
-      amount_minor: amount_minor,
+      amount_minor: total_minor,
       base_currency_code: base_currency.code,
       exchange_rate: conversion.rate,
       base_amount_minor: conversion.amount_minor,
@@ -171,14 +197,19 @@ class ExpenseWriter
   end
 
   def rebuild_children(expense)
-    payer_base = base_allocation(payer_rows.map { |row| [ row[:user_id], row[:amount_minor] ] })
+    paid = payer_rows.map { |row| [ row[:user_id], row[:amount_minor] + payer_fees.fetch(row[:user_id], 0) ] }
+    payer_base = base_allocation(paid)
     expense.expense_payers.destroy_all if expense.persisted?
-    payer_rows.each do |row|
+    paid.each do |user_id, minor|
       expense.expense_payers.build(
-        user_id: row[:user_id],
-        amount_minor: row[:amount_minor],
-        base_amount_minor: payer_base.fetch(row[:user_id], 0)
+        user_id:, amount_minor: minor, fee_minor: payer_fees.fetch(user_id, 0),
+        base_amount_minor: payer_base.fetch(user_id, 0)
       )
+    end
+
+    expense.expense_fees.destroy_all if expense.persisted?
+    fee_rows.each_with_index do |fee, position|
+      expense.expense_fees.build(fee.slice(:label, :user_id, :amount_minor).merge(position:))
     end
 
     expense.expense_participants.destroy_all if expense.persisted?
@@ -186,7 +217,7 @@ class ExpenseWriter
       expense.expense_participants.build(user_id: row[:user_id], split_value: row[:split_value])
     end
 
-    allocations = split_result.allocations
+    allocations = FeeSpreader.call(split_result.allocations, fee_rows)
     split_base = base_allocation(allocations.to_a)
     expense.expense_splits.destroy_all if expense.persisted?
     allocations.each do |user_id, minor|

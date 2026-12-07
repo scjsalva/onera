@@ -56,6 +56,9 @@ class InstallmentPlanWriter < ExpenseWriter
 
   def terms = @schedule_params[:terms].to_i
 
+  # A plan's charges go on a month, not the whole plan.
+  def fee_rows = []
+
   def schedule_start
     @schedule_start ||= begin
       value = @schedule_params[:start_on].presence
@@ -181,6 +184,7 @@ class InstallmentPlanWriter < ExpenseWriter
     private
 
     def amount_minor = @slice[:amount_minor]
+    def fee_rows = []
     def spent_on = @due_on
     def payer_rows = @slice[:payers].map { |user_id, minor| { user_id:, amount_minor: minor } }
     def split_result = SplitCalculator::Result.new(allocations: @slice[:splits], errors: [])

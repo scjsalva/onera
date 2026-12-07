@@ -115,7 +115,7 @@ class ExpensesController < ApplicationController
     params.require(:expense).permit(
       :group_id, :description, :notes, :category_id, :currency_code, :amount,
       :spent_on, :spent_time, :split_method, :exchange_rate,
-      payers: %i[user_id amount], participants: %i[user_id split_value],
+      payers: %i[user_id amount], participants: %i[user_id split_value], fees: %i[amount label user_id],
       installments: [ :terms, :start_on, { fees: %i[number amount label] } ]
     )
   end

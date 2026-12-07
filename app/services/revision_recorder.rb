@@ -39,7 +39,8 @@ class RevisionRecorder
       split_method: expense.split_method,
       voided_at: expense.voided_at&.iso8601,
       payers: expense.expense_payers.map { |p| { user_id: p.user_id, amount_minor: p.amount_minor } },
-      splits: expense.expense_splits.map { |s| { user_id: s.user_id, amount_minor: s.amount_minor } }
+      splits: expense.expense_splits.map { |s| { user_id: s.user_id, amount_minor: s.amount_minor } },
+      fees: expense.expense_fees.map { |f| { label: f.label, user_id: f.user_id, amount_minor: f.amount_minor } }
     }
   end
 
