@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -71,6 +71,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.check_constraint "rate > 0::numeric", name: "exchange_rates_positive"
   end
 
+  create_table "expense_fees", force: :cascade do |t|
+    t.bigint "expense_id", null: false
+    t.bigint "user_id"
+    t.string "label", limit: 60
+    t.bigint "amount_minor", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expense_id"], name: "index_expense_fees_on_expense_id"
+    t.index ["user_id"], name: "index_expense_fees_on_user_id"
+    t.check_constraint "amount_minor > 0", name: "expense_fees_amount_positive"
+  end
+
   create_table "expense_participants", force: :cascade do |t|
     t.bigint "expense_id", null: false
     t.bigint "user_id", null: false
@@ -91,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.bigint "base_amount_minor", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "fee_minor", default: 0, null: false
     t.index ["expense_id", "user_id"], name: "index_expense_payers_on_expense_id_and_user_id", unique: true
     t.index ["expense_id"], name: "index_expense_payers_on_expense_id"
     t.index ["user_id", "expense_id"], name: "index_expense_payers_on_user_id_and_expense_id"
@@ -372,6 +386,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   add_foreign_key "activity_events", "users", column: "actor_id"
   add_foreign_key "exchange_rates", "currencies", column: "base_currency_code", primary_key: "code"
   add_foreign_key "exchange_rates", "currencies", column: "quote_currency_code", primary_key: "code"
+  add_foreign_key "expense_fees", "expenses"
+  add_foreign_key "expense_fees", "users"
   add_foreign_key "expense_participants", "expenses"
   add_foreign_key "expense_participants", "users"
   add_foreign_key "expense_payers", "expenses"

@@ -16,13 +16,14 @@
                    expense: vue_json(@expense.installment_plan&.form_values || {
                      group_id: @expense.group_id,
                      description: @expense.description,
-                     amount: @expense.amount.to_input,
+                     amount: MoneyAmount.new(@expense.amount_minor - @expense.expense_fees.sum(&:amount_minor), @expense.currency).to_input,
                      currency_code: @expense.currency_code,
                      spent_on: @expense.spent_on.to_s,
                      category_id: @expense.category_id,
                      notes: @expense.notes,
                      split_method: @expense.split_method,
-                     payers: @expense.expense_payers.map { |p| { user_id: p.user_id, amount: p.amount.to_input } },
+                     payers: @expense.expense_payers.map { |p| { user_id: p.user_id, amount: MoneyAmount.new(p.amount_minor - p.fee_minor, @expense.currency).to_input } },
+                     fees: @expense.expense_fees.map { |f| { amount: f.amount.to_input, label: f.label, user_id: f.user_id } },
                      participants: @expense.expense_participants.map { |p| { user_id: p.user_id, split_value: p.split_value&.to_s("F") } }
                    }),
                    "@close" => "$root.visit('#{expense_path(@expense)}')" }

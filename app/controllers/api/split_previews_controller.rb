@@ -25,7 +25,9 @@ module Api
         valid: result.valid? && payer_error.nil?,
         errors: (result.errors + [ payer_error ]).compact,
         total: money_json(total),
-        splits: result.allocations.map { |user_id, minor| { user_id:, **money_json(MoneyAmount.new(minor, currency)) } },
+        splits: FeeSpreader.call(result.allocations, fees(currency)).map do |user_id, minor|
+          { user_id:, **money_json(MoneyAmount.new(minor, currency)) }
+        end,
         conversion: conversion_json(total, currency, target)
       }
     end
@@ -34,7 +36,14 @@ module Api
 
     def preview_params
       params.permit(:group_id, :amount, :currency_code, :split_method,
-                    participants: %i[user_id split_value], payers: %i[user_id amount])
+                    participants: %i[user_id split_value], payers: %i[user_id amount], fees: %i[user_id amount])
+    end
+
+    def fees(currency)
+      rows(preview_params[:fees]).filter_map do |row|
+        minor = MoneyAmount.from_major(row[:amount].presence || 0, currency).minor
+        { user_id: row[:user_id].presence&.to_i, amount_minor: minor } if minor.positive?
+      end
     end
 
     def rows(value)

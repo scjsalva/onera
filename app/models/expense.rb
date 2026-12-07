@@ -18,6 +18,7 @@ class Expense < ApplicationRecord
   has_many :expense_payers, dependent: :destroy
   has_many :expense_participants, dependent: :destroy
   has_many :expense_splits, dependent: :destroy
+  has_many :expense_fees, -> { order(:position) }, dependent: :destroy, inverse_of: :expense
   has_many :payers, through: :expense_payers, source: :user
   has_many :participants, through: :expense_participants, source: :user
   has_many :revisions, as: :revisable, dependent: :destroy

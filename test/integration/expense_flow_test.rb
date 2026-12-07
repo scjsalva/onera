@@ -83,6 +83,24 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert_equal "Processing", plan.fees_on(2).first[:label]
   end
 
+  test "fees posted through the form are saved, previewed the same, and refill the edit form as typed" do
+    fees = { "0" => { amount: "100", label: "Service charge" }, "1" => { amount: "20", label: "Bank fee", user_id: @alice.id } }
+    post "/api/split_previews", params: { group_id: @group.id, amount: "900", currency_code: "PHP",
+                                          split_method: "equal", fees:,
+                                          participants: { "0" => { user_id: @john.id }, "1" => { user_id: @alice.id } } },
+                                as: :json
+    previewed = response.parsed_body["splits"].to_h { [ _1["user_id"], _1["minor"] ] }
+
+    post_expense(fees:)
+    expense = Expense.last
+    assert_equal 102_000, expense.amount_minor
+    assert_equal previewed, expense.expense_splits.to_h { [ _1.user_id, _1.amount_minor ] }
+
+    get edit_expense_path(expense)
+    assert_match "&quot;amount&quot;:&quot;900.00&quot;", response.body
+    assert_match "&quot;label&quot;:&quot;Bank fee&quot;", response.body
+  end
+
   test "nested parameters arrive as an index-keyed hash, not an array" do
     post_expense(payers: { "0" => { user_id: @john.id, amount: "500" },
                            "1" => { user_id: @alice.id, amount: "400" } })

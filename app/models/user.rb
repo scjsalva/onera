@@ -43,6 +43,7 @@ class User < ApplicationRecord
   has_many :expense_payers, dependent: :restrict_with_error
   has_many :expense_participants, dependent: :restrict_with_error
   has_many :expense_splits, dependent: :restrict_with_error
+  has_many :expense_fees, dependent: :restrict_with_error
   has_many :paid_expenses, through: :expense_payers, source: :expense
   has_many :shared_expenses, through: :expense_splits, source: :expense
 
