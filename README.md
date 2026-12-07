@@ -140,6 +140,19 @@ On a phone it takes gestures, not just taps:
 - Haptics where the device offers them, and every animation collapses under
   `prefers-reduced-motion`.
 
+## Paying for a stretch of dates
+
+A payment, in a group or directly between two friends, can say which expenses
+it was for by date, both ends inclusive. Choosing the dates fills in the
+amount: what one owes the other for expenses dated in that range, net of
+anything owed back and of payments already made for overlapping dates.
+Installments count by their date even before it arrives, so the coming months
+can be paid ahead. The amount stays editable, and balances never look at the
+dates: a payment always reduces the whole balance between the two people.
+
+Payments between friends live under **People → Payments**, and each person
+you owe or who owes you has a button to settle it there.
+
 ## The timeline
 
 A group's Expenses tab and the global list interleave settlements with

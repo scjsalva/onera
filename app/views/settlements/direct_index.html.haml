@@ -1,0 +1,30 @@
+- page_title "Payments between friends"
+- content_for :heading, "Payments"
+- content_for :back_path, people_path
+
+- mine = @settlements
+
+.space-y-5
+  - if @debts.any?
+    %section{ data: { reveal: true } }
+      %h2.mb-2.text-sm.font-semibold.text-ink-900 Still to settle
+      %p.mb-2.text-xs.text-ink-500 Outside any group.
+      .card.divide-y.divide-ink-200.overflow-hidden
+        - @debts.each do |debt|
+          - direction = debt.from_user.id == current_user.id ? :you_owe : :owes_you
+          = render "groups/settle_row", group: nil, debt: debt, direction: direction
+  - else
+    %section.card.card-pad.text-center{ data: { reveal: true } }
+      %p.font-medium.text-ink-800 Nothing to settle outside your groups.
+
+  = link_to "Record a payment", new_settlement_path, class: "btn-primary w-full"
+
+  - if mine.any?
+    %section
+      %h2.mb-2.text-sm.font-semibold.text-ink-900 Your payments
+      .card.divide-y.divide-ink-200.overflow-hidden{ data: { reveal_group: true } }
+        - mine.each do |settlement|
+          = render "settlements/row_with_actions", group: nil, settlement: settlement
+  - else
+    = render "shared/empty_state", title: "No payments yet",
+             body: "When you pay a friend back for something outside a group, record it here."

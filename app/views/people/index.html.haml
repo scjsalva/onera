@@ -30,6 +30,8 @@
       %h2.text-sm.font-semibold.text-ink-900= "Your people (#{@friends.size})"
       - if @outgoing.any?
         %span.text-xs.text-ink-400= "#{@outgoing.size} awaiting reply"
+      - elsif @friends.any?
+        = link_to "Payments", settlements_path, class: "text-xs font-semibold text-brand-600"
 
     - if @friends.any?
       %ul.card.divide-y.divide-ink-200.overflow-hidden{ data: { reveal_group: true } }
@@ -46,6 +48,12 @@
                     = mine ? "you owe #{line.amount.format}" : "owes you #{line.amount.format}"
                 - else
                   = "@#{person.username}"
+            - if line
+              - mine = line.from_user.id == current_user.id
+              = link_to mine ? "Pay" : "Record",
+                        new_settlement_path(payer_id: line.from_user.id, recipient_id: line.to_user.id,
+                                            amount: line.amount.to_input, currency_code: line.currency.code),
+                        class: "btn-secondary btn-sm shrink-0"
             - friendship = @friendships[person.id]
             = button_to friendship_path(friendship), method: :delete,
                         class: "press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600",

@@ -5,9 +5,9 @@ class SettlementCreator < SettlementWriter
 
   def call
     validate_inputs!
-    return Result.new(settlement: group.settlements.new, errors:) if errors.any?
+    return Result.new(settlement: Settlement.new(group:), errors:) if errors.any?
 
-    settlement = group.settlements.new(created_by: actor)
+    settlement = Settlement.new(group:, created_by: actor)
     apply_attributes(settlement)
 
     ActiveRecord::Base.transaction do

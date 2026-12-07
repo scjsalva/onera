@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -299,6 +299,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "settles_currency_code", limit: 3
+    t.date "covers_from"
+    t.date "covers_to"
     t.index ["created_by_id"], name: "index_settlements_on_created_by_id"
     t.index ["group_id", "settled_on"], name: "index_settlements_on_group_id_and_settled_on"
     t.index ["group_id"], name: "index_settlements_on_group_id"
@@ -310,6 +312,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.index ["settles_currency_code"], name: "index_settlements_on_settles_currency_code"
     t.index ["voided_at"], name: "index_settlements_on_voided_at"
     t.index ["voided_by_id"], name: "index_settlements_on_voided_by_id"
+    t.check_constraint "(covers_from IS NULL) = (covers_to IS NULL) AND (covers_from IS NULL OR covers_from <= covers_to)", name: "settlements_covered_dates_valid"
     t.check_constraint "amount_minor > 0", name: "settlements_amount_positive"
     t.check_constraint "base_amount_minor > 0", name: "settlements_base_amount_positive"
     t.check_constraint "exchange_rate > 0::numeric", name: "settlements_rate_positive"

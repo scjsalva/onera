@@ -54,6 +54,12 @@ Rails.application.routes.draw do
     collection { patch :read_all }
   end
 
+  # Payments between two friends outside any group. Group payments are nested
+  # under their group below.
+  resources :settlements, only: %i[index new create edit update] do
+    member { patch :void }
+  end
+
   get "balances", to: "balances#index"
   get "activity", to: "activity#index"
   get "insights", to: "insights#show"
@@ -81,6 +87,7 @@ Rails.application.routes.draw do
   namespace :api do
     post "split_previews", to: "split_previews#create"
     get  "conversions",    to: "conversions#show"
+    get  "range_dues",     to: "range_dues#show"
   end
 
   get "up", to: "rails/health#show", as: :rails_health_check

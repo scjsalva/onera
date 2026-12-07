@@ -1,8 +1,8 @@
-- members = @group.users.ordered
+- members = @group ? @group.users.ordered : [current_user, *current_user.friends.ordered]
 - prefill_amount = defined?(prefill_amount) ? prefill_amount : nil
 - amount_value = settlement.persisted? ? settlement.amount.to_input : prefill_amount
 
-= form_with model: [@group, settlement], class: "space-y-5" do |form|
+= form_with model: (@group ? [@group, settlement] : settlement), class: "space-y-5" do |form|
   .card.card-pad.space-y-4{ data: { reveal: true } }
     .grid.grid-cols-2.gap-3
       %div
@@ -19,10 +19,13 @@
       .flex.gap-2
         = form.text_field :amount, value: amount_value,
                           class: "input tnum flex-1", inputmode: "decimal", placeholder: "0.00"
-        = form.select :currency_code, currency_options, { selected: settlement.currency_code || @group.base_currency_code },
+        = form.select :currency_code, currency_options, { selected: settlement.currency_code || (@group&.base_currency_code || current_user.preferred_currency_code) },
                       class: "input w-32"
       %p.mt-1.text-xs.text-ink-500
         Pay in whichever currency the debt is in. Balances are kept per currency.
+
+    %payment-range{ "group-id" => @group&.id, "settlement-id" => settlement.id,
+                    from: settlement.covers_from&.to_s, to: settlement.covers_to&.to_s }
 
     .grid.grid-cols-2.gap-3
       %div
