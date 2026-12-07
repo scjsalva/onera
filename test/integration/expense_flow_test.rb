@@ -74,6 +74,15 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert_equal [ 30_000 ] * 4, plan.expenses.reload.map(&:amount_minor)
   end
 
+  test "fees posted with an installment plan are saved onto their month" do
+    post_expense(installments: { terms: "3", start_on: Date.current.to_s,
+                                 fees: { "0" => { number: "2", amount: "50", label: "Processing" } } })
+
+    plan = InstallmentPlan.last
+    assert_equal [ 30_000, 35_000, 30_000 ], plan.expenses.order(:installment_number).map(&:amount_minor)
+    assert_equal "Processing", plan.fees_on(2).first[:label]
+  end
+
   test "nested parameters arrive as an index-keyed hash, not an array" do
     post_expense(payers: { "0" => { user_id: @john.id, amount: "500" },
                            "1" => { user_id: @alice.id, amount: "400" } })
