@@ -116,7 +116,7 @@ class ExpensesController < ApplicationController
       :group_id, :description, :notes, :category_id, :currency_code, :amount,
       :spent_on, :spent_time, :split_method, :exchange_rate,
       payers: %i[user_id amount], participants: %i[user_id split_value],
-      installments: %i[terms start_on]
+      installments: [ :terms, :start_on, { fees: %i[number amount label] } ]
     )
   end
 
