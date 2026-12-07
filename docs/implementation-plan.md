@@ -46,9 +46,6 @@ on boot.
 Recovery works offline instead, which is why the app is usable the moment it
 is deployed. `Notifier.deliver` is the one seam a channel would be added to.
 
-**A live exchange-rate feed.** Rates come from a table and can be typed in.
-Nothing claims they are live. `ExchangeRateProvider` is where a provider goes.
-
 ## Known gaps
 
 - **No pagination.** The global expense list caps at 200 rows and the group

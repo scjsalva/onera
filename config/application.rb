@@ -38,5 +38,9 @@ module Onera
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Fetch exchange rates from Frankfurter as they are needed. LIVE_RATES=0
+    # keeps a deployment on the rates already in its table.
+    config.x.live_rates = ENV.fetch("LIVE_RATES", "1") != "0"
   end
 end
