@@ -68,6 +68,7 @@ Rails.application.routes.draw do
   resources :groups do
     resources :memberships, only: %i[index create destroy]
     resource :fund, only: %i[new create edit update]
+    resources :withdrawals, only: %i[new create destroy]
     resources :settlements, only: %i[index show new create edit update] do
       member { patch :void }
     end

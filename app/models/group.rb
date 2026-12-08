@@ -10,6 +10,7 @@ class Group < ApplicationRecord
   # the ledger's sake, but not one of the people.
   has_many :users, -> { where(fund_account: false) }, through: :group_memberships
   has_one :fund, dependent: :destroy
+  has_many :withdrawals, dependent: :destroy
   has_many :expenses, dependent: :restrict_with_error
   has_many :settlements, dependent: :restrict_with_error
   has_many :activity_events, dependent: :destroy

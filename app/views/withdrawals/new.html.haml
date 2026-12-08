@@ -1,0 +1,35 @@
+- page_title "Cash withdrawal"
+- content_for :heading, "Cash withdrawal"
+- content_for :back_path, group_path(@group)
+
+= form_with model: [@group, @withdrawal], class: "space-y-5" do |form|
+  .card.card-pad.space-y-4{ data: { reveal: true } }
+    %div
+      = form.label :from_amount, "Taken from the account", class: "label"
+      .flex.gap-2
+        = form.text_field :from_amount, class: "input tnum flex-1", inputmode: "decimal", placeholder: "0.00"
+        %calc-button.self-center{ for: "withdrawal_from_amount" }
+        = form.select :from_currency_code, currency_options, {}, class: "input w-32"
+      %p.mt-1.text-xs.text-ink-500
+        What the bank took for the cash itself. Put ATM and bank fees in separately.
+    %div
+      = form.label :to_amount, "Cash received", class: "label"
+      .flex.gap-2
+        = form.text_field :to_amount, class: "input tnum flex-1", inputmode: "decimal", placeholder: "0.00"
+        %calc-button.self-center{ for: "withdrawal_to_amount" }
+        = form.select :to_currency_code, currency_options, {}, class: "input w-32"
+    .grid.grid-cols-2.gap-3
+      %div
+        = form.label :withdrawn_by_id, "Who withdrew it", class: "label"
+        = form.collection_select :withdrawn_by_id, @group.users.ordered, :id, :name, {}, class: "input"
+      %div
+        = form.label :withdrawn_on, "Date", class: "label"
+        = form.date_field :withdrawn_on, class: "input"
+    - if @group.fund
+      %label.flex.items-center.gap-2.text-sm.font-medium.text-ink-700
+        = form.check_box :from_fund, { checked: true, class: "rounded border-ink-300" }, "1", "0"
+        Out of #{@group.fund.name}
+    %p.text-xs.text-ink-500
+      Nobody's balance changes. The rate this works out to is suggested when you settle up, instead of the
+      reference rate, so the cost of the conversion is shared by whoever spends the cash.
+  = form.submit "Record withdrawal", class: "btn-primary w-full"

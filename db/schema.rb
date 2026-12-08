@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -394,6 +394,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
     t.check_constraint "length(btrim(name::text)) > 0", name: "users_name_present"
   end
 
+  create_table "withdrawals", force: :cascade do |t|
+    t.bigint "group_id", null: false
+    t.bigint "fund_id"
+    t.bigint "withdrawn_by_id", null: false
+    t.bigint "created_by_id"
+    t.string "from_currency_code", limit: 3, null: false
+    t.bigint "from_amount_minor", null: false
+    t.string "to_currency_code", limit: 3, null: false
+    t.bigint "to_amount_minor", null: false
+    t.date "withdrawn_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_withdrawals_on_created_by_id"
+    t.index ["fund_id"], name: "index_withdrawals_on_fund_id"
+    t.index ["group_id"], name: "index_withdrawals_on_group_id"
+    t.index ["withdrawn_by_id"], name: "index_withdrawals_on_withdrawn_by_id"
+    t.check_constraint "from_amount_minor > 0 AND to_amount_minor > 0", name: "withdrawals_amounts_positive"
+    t.check_constraint "from_currency_code::text <> to_currency_code::text", name: "withdrawals_currencies_differ"
+  end
+
   add_foreign_key "activity_events", "groups"
   add_foreign_key "activity_events", "users", column: "actor_id"
   add_foreign_key "exchange_rates", "currencies", column: "base_currency_code", primary_key: "code"
@@ -442,4 +462,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
   add_foreign_key "settlements", "users", column: "recipient_id"
   add_foreign_key "settlements", "users", column: "voided_by_id"
   add_foreign_key "users", "currencies", column: "preferred_currency_code", primary_key: "code"
+  add_foreign_key "withdrawals", "currencies", column: "from_currency_code", primary_key: "code"
+  add_foreign_key "withdrawals", "currencies", column: "to_currency_code", primary_key: "code"
+  add_foreign_key "withdrawals", "funds"
+  add_foreign_key "withdrawals", "groups"
+  add_foreign_key "withdrawals", "users", column: "created_by_id"
+  add_foreign_key "withdrawals", "users", column: "withdrawn_by_id"
 end
