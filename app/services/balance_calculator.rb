@@ -224,7 +224,10 @@ class BalanceCalculator
     Consolidation.new(group:, calculator: self, target_currency:, rates:)
   end
 
-  def members = @members ||= preloaded[:members] || group.users.ordered.to_a
+  # Every member of the ledger, the shared fund included.
+  def members
+    @members ||= preloaded[:members] || User.where(id: group.group_memberships.select(:user_id)).ordered.to_a
+  end
 
   private
 

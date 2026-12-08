@@ -4,7 +4,7 @@ class MembershipsController < ApplicationController
   before_action :load_group
 
   def index
-    @memberships = @group.group_memberships.ordered.includes(:user)
+    @memberships = people_memberships.ordered.includes(:user)
     @calculator = BalanceCalculator.new(@group)
     @candidates = current_user.friends.ordered.where.not(id: @group.group_memberships.select(:user_id))
     @invitation = Invitation.for(group: @group, creator: current_user)
@@ -14,6 +14,7 @@ class MembershipsController < ApplicationController
       format.json do
         render json: {
           members: UserPresenter.collection(@group.users.ordered),
+          fund: @group.fund && UserPresenter.new(@group.fund.account).as_json,
           base_currency: @group.base_currency_code
         }
       end
@@ -38,7 +39,7 @@ class MembershipsController < ApplicationController
   end
 
   def destroy
-    membership = @group.group_memberships.find(params[:id])
+    membership = people_memberships.find(params[:id])
     user = membership.user
 
     if involved?(user)
@@ -56,6 +57,8 @@ class MembershipsController < ApplicationController
   end
 
   private
+
+  def people_memberships = @group.group_memberships.joins(:user).where(users: { fund_account: false })
 
   def load_group
     @group = current_user.groups.find(params[:group_id])

@@ -155,9 +155,10 @@ class Expense < ApplicationRecord
     involved = (expense_payers.reject(&:marked_for_destruction?).map(&:user_id) +
                 expense_participants.reject(&:marked_for_destruction?).map(&:user_id)).compact.uniq
     outsiders = involved.reject { |id| member_ids.include?(id) }
-    return if outsiders.empty?
+    return errors.add(:base, "Everyone on an expense must be a member of the group") if outsiders.any?
 
-    errors.add(:base, "Everyone on an expense must be a member of the group")
+    sharing = expense_participants.reject(&:marked_for_destruction?).map(&:user_id)
+    errors.add(:base, "A shared fund can pay for things but can't share in them") if group.fund && sharing.include?(group.fund.account_id)
   end
 
   def direct_expense_involves_only_friends

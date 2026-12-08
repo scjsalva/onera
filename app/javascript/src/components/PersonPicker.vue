@@ -25,7 +25,7 @@ const emit = defineEmits(['toggle']);
       @click="emit('toggle', person.id)"
     >
       <AvatarBubble :user="person" size="xs" />
-      {{ person.name.split(' ')[0] }}
+      {{ person.fund ? person.name : person.name.split(' ')[0] }}
     </button>
   </div>
 </template>

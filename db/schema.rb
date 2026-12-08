@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -190,6 +190,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
     t.index ["requester_id"], name: "index_friendships_on_requester_id"
     t.check_constraint "requester_id <> addressee_id", name: "friendships_distinct_people"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text])", name: "friendships_status_valid"
+  end
+
+  create_table "funds", force: :cascade do |t|
+    t.bigint "group_id", null: false
+    t.bigint "account_id", null: false
+    t.bigint "holder_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_funds_on_account_id", unique: true
+    t.index ["group_id"], name: "index_funds_on_group_id", unique: true
+    t.index ["holder_id"], name: "index_funds_on_holder_id"
   end
 
   create_table "group_memberships", force: :cascade do |t|
@@ -373,6 +384,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
     t.string "avatar_style", default: "notionists-neutral", null: false
     t.string "avatar_seed"
     t.integer "avatar_tone"
+    t.boolean "fund_account", default: false, null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "(email IS NOT NULL)"
     t.index "lower((username)::text)", name: "index_users_on_lower_username", unique: true
     t.index ["archived_at"], name: "index_users_on_archived_at"
@@ -405,6 +417,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   add_foreign_key "expenses", "users", column: "voided_by_id"
   add_foreign_key "friendships", "users", column: "addressee_id"
   add_foreign_key "friendships", "users", column: "requester_id"
+  add_foreign_key "funds", "groups"
+  add_foreign_key "funds", "users", column: "account_id"
+  add_foreign_key "funds", "users", column: "holder_id"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"
   add_foreign_key "groups", "currencies", column: "base_currency_code", primary_key: "code"

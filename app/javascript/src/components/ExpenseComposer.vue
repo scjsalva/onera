@@ -24,6 +24,8 @@ const props = defineProps({
   groupId: { type: [Number, String], default: null },
   currentUserId: { type: [Number, String], default: null },
   expense: { type: [Object, String], default: null },
+  // The group's shared fund, if it has one. It can pay, but never shares.
+  fund: { type: [Object, String], default: null },
   action: { type: String, default: '/expenses' },
   method: { type: String, default: 'post' },
 });
@@ -44,6 +46,9 @@ const categoryList = parse(props.categories, []);
 const existing = parse(props.expense, null);
 const friendList = parse(props.friends, []);
 const memberList = ref(parse(props.members, []));
+const fund = ref(parse(props.fund, null));
+// The fund can pay, so it sits with the payers and nowhere else.
+const payerPeople = computed(() => (fund.value ? [...memberList.value, fund.value] : memberList.value));
 
 const step = ref(1);
 const saving = ref(false);
@@ -118,10 +123,11 @@ const postedCharges = computed(() => (installments.value ? [] : form.value.charg
 
 // Who a fee can go on: anyone who paid or shares the bill.
 const involvedPeople = computed(() => {
-  const ids = [...new Set([...form.value.participants, ...form.value.payers].map((p) => p.user_id))];
+  const ids = [...new Set([...form.value.participants, ...form.value.payers].map((p) => p.user_id))]
+    .filter((id) => id !== fund.value?.id);
   return ids.map((id) => ({
     id,
-    name: memberList.value.find((m) => m.id === id)?.name ?? (id === Number(props.currentUserId) ? 'You' : 'Someone'),
+    name: payerPeople.value.find((m) => m.id === id)?.name ?? (id === Number(props.currentUserId) ? 'You' : 'Someone'),
   }));
 });
 
@@ -179,6 +185,7 @@ watch(
     if (!groupId) {
       // Outside a group you split with friends, and by default with nobody.
       memberList.value = friendList;
+      fund.value = null;
       if (!existing) {
         form.value.payers = props.currentUserId ? [ { user_id: Number(props.currentUserId), amount: '' } ] : [];
         form.value.participants = props.currentUserId ? [ { user_id: Number(props.currentUserId), split_value: null } ] : [];
@@ -200,6 +207,7 @@ watch(
 
     offline.value = null;
     memberList.value = data.members;
+    fund.value = data.fund ?? null;
     if (existing) return;
 
     form.value.currency_code = data.base_currency;
@@ -558,7 +566,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
               <h3 class="text-sm font-semibold text-ink-900">Paid by</h3>
               <span v-if="form.payers.length > 1" class="text-xs text-ink-500">Tap an amount to adjust</span>
             </div>
-            <PersonPicker :people="memberList" :selected="payerIds" @toggle="togglePayer" />
+            <PersonPicker :people="payerPeople" :selected="payerIds" @toggle="togglePayer" />
 
             <Transition name="fade-slide">
               <div v-if="form.payers.length > 1" class="mt-3 space-y-2">
@@ -568,7 +576,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   class="flex items-center gap-3 rounded-xl bg-ink-50 px-3 py-2"
                 >
                   <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink-700">
-                    {{ memberList.find((m) => m.id === payer.user_id)?.name }}
+                    {{ payerPeople.find((m) => m.id === payer.user_id)?.name }}
                   </span>
                   <div class="w-28 shrink-0">
                     <MoneyField

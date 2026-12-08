@@ -1,0 +1,21 @@
+- fund = group.fund
+- if fund
+  %section.card.card-pad{ data: { reveal: true } }
+    .flex.items-start.justify-between.gap-3
+      .min-w-0
+        %h2.font-semibold.text-ink-900= fund.name
+        %p.mt-0.5.text-xs.text-ink-500 Held by #{fund.holder.name}
+      = link_to "Edit", edit_group_fund_path(group), class: "shrink-0 text-xs font-medium text-brand-600"
+    - left = fund.cash_left(calculator)
+    %p.mt-3.text-xl.font-bold.text-ink-900.tnum
+      = left.any? ? left.map(&:format).join(" · ") : MoneyAmount.new(0, group.base_currency).format
+    %p.text-xs.text-ink-500 left in the fund
+    - unless group.archived?
+      = link_to "Pay into the fund", new_group_settlement_path(group, recipient_id: fund.account_id),
+                class: "btn-secondary btn-sm mt-3"
+- elsif !group.archived?
+  = link_to new_group_fund_path(group), class: "card card-pad flex items-center gap-3 text-sm", data: { reveal: true } do
+    %span.min-w-0.flex-1
+      %span.block.font-semibold.text-ink-900 Set up a shared fund
+      %span.block.text-xs.text-ink-500 Everyone pays in, the group spends from it.
+    %span.text-brand-600 →

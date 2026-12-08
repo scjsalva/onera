@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+# A group's shared fund. Its name, and its place in every expense, payment and
+# balance, belong to its account - a user row that is a member of the group
+# but never a person. The holder is the member keeping the cash.
+class Fund < ApplicationRecord
+  belongs_to :group
+  belongs_to :account, class_name: "User", inverse_of: :fund
+  belongs_to :holder, class_name: "User", inverse_of: :held_funds
+
+  validate :holder_is_in_the_group
+
+  delegate :name, to: :account
+
+  # What is left in the fund, per currency, for the currencies that have any.
+  def cash_left(calculator = BalanceCalculator.new(group))
+    standing = calculator.standing_for(account_id)
+    standing ? standing.positions.reject(&:settled?).map { MoneyAmount.new(-_1.net_minor, _1.currency) } : []
+  end
+
+  private
+
+  def holder_is_in_the_group
+    return if holder.nil? || group.nil?
+    return if !holder.fund_account? && holder.member_of?(group)
+
+    errors.add(:holder, "must be someone in the group")
+  end
+end
