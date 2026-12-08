@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import CalcButton from './CalcButton.vue';
 
 // Amount plus currency in one control. The currency menu is a native select so
 // it uses the platform picker on a phone.
@@ -47,6 +48,14 @@ function onInput(event) {
         @input="onInput"
       />
     </div>
+
+    <CalcButton
+      v-if="!readonly"
+      class="self-center"
+      :model-value="modelValue"
+      :places="active?.exponent ?? 2"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
 
     <select
       v-if="currencyPicker"

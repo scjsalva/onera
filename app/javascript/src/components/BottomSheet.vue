@@ -1,3 +1,9 @@
+<script>
+// Sheets can stack - the calculator opens over the expense form - so only the
+// top one answers Escape, and the page stays locked until the last one closes.
+const openSheets = [];
+</script>
+
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -43,24 +49,32 @@ function onTouchEnd() {
   dragY.value = 0;
 }
 
+const token = {};
+
 function onKeydown(event) {
-  if (event.key === 'Escape') close();
+  if (event.key === 'Escape' && openSheets.at(-1) === token) close();
+}
+
+function release() {
+  const index = openSheets.indexOf(token);
+  if (index >= 0) openSheets.splice(index, 1);
+  window.removeEventListener('keydown', onKeydown);
+  document.body.style.overflow = openSheets.length ? 'hidden' : '';
 }
 
 watch(
   () => props.open,
   (open) => {
-    document.body.style.overflow = open ? 'hidden' : '';
-    if (open) window.addEventListener('keydown', onKeydown);
-    else window.removeEventListener('keydown', onKeydown);
+    if (!open) return release();
+
+    if (!openSheets.includes(token)) openSheets.push(token);
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeydown);
   },
   { immediate: true }
 );
 
-onBeforeUnmount(() => {
-  document.body.style.overflow = '';
-  window.removeEventListener('keydown', onKeydown);
-});
+onBeforeUnmount(release);
 </script>
 
 <template>

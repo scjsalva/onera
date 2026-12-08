@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import AvatarBubble from './AvatarBubble.vue';
+import CalcButton from './CalcButton.vue';
 
 // The per-person split, with the server's computed share shown live beside
 // each input. The bar under each row is the visual weight of that share, so
@@ -76,6 +77,7 @@ function personFor(id) {
               {{ units }}
             </span>
           </div>
+          <CalcButton v-if="method === 'fixed'" v-model="row.split_value" :places="currency?.exponent ?? 2" />
 
           <span
             v-if="shares[row.user_id]"

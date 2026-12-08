@@ -19,6 +19,7 @@
       .flex.gap-2
         = form.text_field :amount, value: amount_value,
                           class: "input tnum flex-1", inputmode: "decimal", placeholder: "0.00"
+        %calc-button.self-center{ for: "settlement_amount" }
         = form.select :currency_code, currency_options, { selected: settlement.currency_code || (@group&.base_currency_code || current_user.preferred_currency_code) },
                       class: "input w-32"
       %p.mt-1.text-xs.text-ink-500
