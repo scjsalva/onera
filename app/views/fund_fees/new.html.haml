@@ -1,0 +1,26 @@
+- page_title "Fee on #{@fund.name}"
+- content_for :heading, "Fee on #{@fund.name}"
+- content_for :back_path, group_path(@group)
+
+= form_with model: @fee, url: group_fund_fees_path(@group), class: "space-y-5" do |form|
+  .card.card-pad.space-y-4{ data: { reveal: true } }
+    %div
+      = form.label :label, "What for", class: "label"
+      = form.text_field :label, class: "input", placeholder: "ATM fee, bank fee…", maxlength: 60
+    %div
+      = form.label :amount, "Amount", class: "label"
+      .flex.gap-2
+        = form.text_field :amount, class: "input tnum flex-1", inputmode: "decimal", placeholder: "0.00"
+        %calc-button.self-center{ for: "fund_fee_amount" }
+        = form.select :currency_code, currency_options, {}, class: "input w-32"
+    .grid.grid-cols-2.gap-3
+      %div
+        = form.label :user_id, "Who pays it", class: "label"
+        = form.select :user_id, [["Shared by spending", ""]] + @group.users.ordered.map { [_1.name, _1.id] }, {}, class: "input"
+      %div
+        = form.label :incurred_on, "Date", class: "label"
+        = form.date_field :incurred_on, class: "input"
+    %p.text-xs.text-ink-500
+      Paid out of the fund. A shared fee waits until you share fees out, then goes in proportion to what each
+      person has spent from the fund.
+  = form.submit "Add fee", class: "btn-primary w-full"

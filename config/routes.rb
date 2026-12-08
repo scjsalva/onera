@@ -69,6 +69,9 @@ Rails.application.routes.draw do
     resources :memberships, only: %i[index create destroy]
     resource :fund, only: %i[new create edit update]
     resources :withdrawals, only: %i[new create destroy]
+    resources :fund_fees, only: %i[new create destroy] do
+      collection { post :share_out }
+    end
     resources :settlements, only: %i[index show new create edit update] do
       member { patch :void }
     end
