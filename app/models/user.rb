@@ -44,6 +44,8 @@ class User < ApplicationRecord
   has_many :expense_participants, dependent: :restrict_with_error
   has_many :expense_splits, dependent: :restrict_with_error
   has_many :expense_fees, dependent: :restrict_with_error
+  has_one :fund, foreign_key: :account_id, inverse_of: :account, dependent: :restrict_with_error
+  has_many :held_funds, class_name: "Fund", foreign_key: :holder_id, inverse_of: :holder, dependent: :restrict_with_error
   has_many :paid_expenses, through: :expense_payers, source: :expense
   has_many :shared_expenses, through: :expense_splits, source: :expense
 
@@ -97,7 +99,8 @@ class User < ApplicationRecord
   # Anonymized people are excluded from everywhere you pick a person. They
   # still resolve through their associations, so expenses and group
   # membership keep working.
-  scope :active, -> { where(archived_at: nil) }
+  # A shared fund's account is never a person either.
+  scope :active, -> { where(archived_at: nil, fund_account: false) }
   scope :archived, -> { where.not(archived_at: nil) }
 
   def archived? = archived_at.present?

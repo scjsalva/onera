@@ -7,7 +7,7 @@ module Admin
     before_action :require_admin
 
     def show
-      @counts = { "People" => User.count, "Groups" => Group.count, "Expenses" => Expense.count,
+      @counts = { "People" => User.where(fund_account: false).count, "Groups" => Group.count, "Expenses" => Expense.count,
                   "Installment plans" => InstallmentPlan.count, "Payments" => Settlement.count,
                   "Proof pictures" => PaymentProof.count }
       @database_bytes = sql_value("SELECT pg_database_size(current_database())")
@@ -17,7 +17,7 @@ module Admin
     end
 
     def users
-      @users = User.order(:created_at)
+      @users = User.where(fund_account: false).order(:created_at)
       @group_counts = GroupMembership.group(:user_id).count
       @expense_counts = Expense.group(:created_by_id).count
     end

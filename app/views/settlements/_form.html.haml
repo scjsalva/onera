@@ -1,4 +1,4 @@
-- members = @group ? @group.users.ordered : [current_user, *current_user.friends.ordered]
+- members = @group ? [*@group.users.ordered, @group.fund&.account].compact : [current_user, *current_user.friends.ordered]
 - prefill_amount = defined?(prefill_amount) ? prefill_amount : nil
 - amount_value = settlement.persisted? ? settlement.amount.to_input : prefill_amount
 

@@ -174,7 +174,7 @@ class ExpenseWriter
 
   def validate_fees!
     errors << "Give each fee an amount above zero" if fee_rows.any? { !_1[:amount_minor].positive? }
-    involved = (payer_rows + participant_rows).map { _1[:user_id] }
+    involved = (payer_rows + participant_rows).map { _1[:user_id] } - [ group&.fund&.account_id ]
     errors << "A fee can only go on someone on the expense" if fee_rows.any? { _1[:user_id] && involved.exclude?(_1[:user_id]) }
   end
 

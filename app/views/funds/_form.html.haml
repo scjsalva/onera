@@ -1,0 +1,12 @@
+= form_with model: fund, url: group_fund_path(@group), method: (fund.persisted? ? :patch : :post), class: "space-y-5" do |form|
+  .card.card-pad.space-y-4{ data: { reveal: true } }
+    %div
+      = form.label :name, "Name", class: "label"
+      = form.text_field :name, value: fund.account&.name, class: "input", placeholder: "Shared fund", maxlength: 120
+    %div
+      = form.label :holder_id, "Who holds the cash", class: "label"
+      = form.collection_select :holder_id, @group.users.ordered, :id, :name, { selected: fund.holder_id }, class: "input"
+      %p.mt-1.text-xs.text-ink-500
+        Everyone pays into the fund and the group spends from it. Each person gets back what they put in
+        minus what they spent.
+  = form.submit fund.persisted? ? "Save changes" : "Set up the fund", class: "btn-primary w-full"
