@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -190,6 +190,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
     t.index ["requester_id"], name: "index_friendships_on_requester_id"
     t.check_constraint "requester_id <> addressee_id", name: "friendships_distinct_people"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text])", name: "friendships_status_valid"
+  end
+
+  create_table "fund_fees", force: :cascade do |t|
+    t.bigint "fund_id", null: false
+    t.bigint "user_id"
+    t.bigint "expense_id"
+    t.bigint "created_by_id"
+    t.string "label", limit: 60
+    t.string "currency_code", limit: 3, null: false
+    t.bigint "amount_minor", null: false
+    t.date "incurred_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_fund_fees_on_created_by_id"
+    t.index ["expense_id"], name: "index_fund_fees_on_expense_id"
+    t.index ["fund_id"], name: "index_fund_fees_on_fund_id"
+    t.index ["user_id"], name: "index_fund_fees_on_user_id"
+    t.check_constraint "amount_minor > 0", name: "fund_fees_amount_positive"
   end
 
   create_table "funds", force: :cascade do |t|
@@ -437,6 +455,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
   add_foreign_key "expenses", "users", column: "voided_by_id"
   add_foreign_key "friendships", "users", column: "addressee_id"
   add_foreign_key "friendships", "users", column: "requester_id"
+  add_foreign_key "fund_fees", "currencies", column: "currency_code", primary_key: "code"
+  add_foreign_key "fund_fees", "expenses"
+  add_foreign_key "fund_fees", "funds"
+  add_foreign_key "fund_fees", "users"
+  add_foreign_key "fund_fees", "users", column: "created_by_id"
   add_foreign_key "funds", "groups"
   add_foreign_key "funds", "users", column: "account_id"
   add_foreign_key "funds", "users", column: "holder_id"
