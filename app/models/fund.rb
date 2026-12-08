@@ -7,15 +7,23 @@ class Fund < ApplicationRecord
   belongs_to :group
   belongs_to :account, class_name: "User", inverse_of: :fund
   belongs_to :holder, class_name: "User", inverse_of: :held_funds
+  has_many :withdrawals, dependent: :nullify
 
   validate :holder_is_in_the_group
 
   delegate :name, to: :account
 
   # What is left in the fund, per currency, for the currencies that have any.
+  # The ledger knows what went in and came out in each currency; a withdrawal
+  # then turns some of one currency into another.
   def cash_left(calculator = BalanceCalculator.new(group))
-    standing = calculator.standing_for(account_id)
-    standing ? standing.positions.reject(&:settled?).map { MoneyAmount.new(-_1.net_minor, _1.currency) } : []
+    left = Hash.new(0)
+    calculator.standing_for(account_id)&.positions&.each { left[_1.currency] -= _1.net_minor }
+    withdrawals.includes(:from_currency, :to_currency).each do |withdrawal|
+      left[withdrawal.from_currency] -= withdrawal.from_amount_minor
+      left[withdrawal.to_currency] += withdrawal.to_amount_minor
+    end
+    left.reject { |_, minor| minor.zero? }.map { |currency, minor| MoneyAmount.new(minor, currency) }
   end
 
   private

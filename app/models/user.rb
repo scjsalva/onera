@@ -46,6 +46,9 @@ class User < ApplicationRecord
   has_many :expense_fees, dependent: :restrict_with_error
   has_one :fund, foreign_key: :account_id, inverse_of: :account, dependent: :restrict_with_error
   has_many :held_funds, class_name: "Fund", foreign_key: :holder_id, inverse_of: :holder, dependent: :restrict_with_error
+  has_many :withdrawals, foreign_key: :withdrawn_by_id, inverse_of: :withdrawn_by, dependent: :restrict_with_error
+  has_many :created_withdrawals, class_name: "Withdrawal", foreign_key: :created_by_id, inverse_of: :created_by,
+                                 dependent: :nullify
   has_many :paid_expenses, through: :expense_payers, source: :expense
   has_many :shared_expenses, through: :expense_splits, source: :expense
 

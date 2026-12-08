@@ -1,0 +1,17 @@
+- withdrawals = group.withdrawals.recent_first.includes(:from_currency, :to_currency, :withdrawn_by)
+- if withdrawals.any?
+  %section{ data: { reveal: true } }
+    %h2.mb-2.text-sm.font-semibold.text-ink-900 Cash withdrawals
+    .card.divide-y.divide-ink-100.overflow-hidden
+      - withdrawals.each do |withdrawal|
+        .flex.items-center.gap-3.px-4.py-3
+          .min-w-0.flex-1
+            %p.tnum.font-medium.text-ink-900 #{withdrawal.from_amount.format} → #{withdrawal.to_amount.format}
+            %p.text-xs.text-ink-500
+              #{withdrawal_rate(withdrawal)} · #{withdrawal.withdrawn_by.name} · #{withdrawal.withdrawn_on.strftime("%-d %b")}
+          - unless group.archived?
+            = button_to "Remove", group_withdrawal_path(group, withdrawal), method: :delete,
+                        class: "text-xs font-semibold text-negative-600",
+                        form: { data: { confirm: "Remove this withdrawal?", confirm_label: "Remove" } }
+- unless group.archived?
+  = link_to "Record a cash withdrawal", new_group_withdrawal_path(group), class: "block text-center text-xs font-medium text-brand-600"

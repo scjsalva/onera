@@ -31,7 +31,8 @@ class RateLocker
              currency:,
              expense_count: count,
              total_minor: total.to_i,
-             suggested_rate: ExchangeRateProvider.new(from: currency, to: target).rate
+             suggested_rate: Withdrawal.rate_for(group, currency, target) ||
+                             ExchangeRateProvider.new(from: currency, to: target).rate
            )
          end.sort_by { |pending| pending.currency.code }
   end
