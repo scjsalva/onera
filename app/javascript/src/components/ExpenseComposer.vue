@@ -5,6 +5,7 @@ import MoneyField from './MoneyField.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import SplitEditor from './SplitEditor.vue';
 import PersonPicker from './PersonPicker.vue';
+import CalcButton from './CalcButton.vue';
 import http from '@/lib/http';
 import { formatMinor, toMinor } from '@/lib/money';
 
@@ -454,6 +455,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   aria-label="Fee amount"
                   class="input w-24 tnum"
                 />
+                <CalcButton v-model="fee.amount" :places="exponent" />
                 <select v-model.number="fee.number" aria-label="Which installment" class="input w-24">
                   <option v-for="n in Number(form.terms)" :key="n" :value="n">Month {{ n }}</option>
                 </select>
@@ -478,6 +480,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   aria-label="Fee amount"
                   class="input w-24 tnum"
                 />
+                <CalcButton v-model="fee.amount" :places="exponent" />
                 <input
                   v-model="fee.label"
                   placeholder="Service charge, bank fee…"
@@ -578,7 +581,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink-700">
                     {{ payerPeople.find((m) => m.id === payer.user_id)?.name }}
                   </span>
-                  <div class="w-28 shrink-0">
+                  <div class="w-40 shrink-0">
                     <MoneyField
                       v-model="payer.amount"
                       :currency="form.currency_code"
