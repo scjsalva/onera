@@ -225,8 +225,8 @@ function setPeriod(value) {
 
       <template #footer>
         <div class="sheet-actions">
-          <button type="button" class="sheet-action sheet-action-quiet" @click="clearAll">Clear</button>
-          <button type="button" class="sheet-action sheet-action-primary" @click="apply">Show results</button>
+          <button type="button" class="sheet-action sheet-action-quiet" @click="clearAll"><AppIcon name="filter-off" />Clear</button>
+          <button type="button" class="sheet-action sheet-action-primary" @click="apply"><AppIcon name="check" />Show results</button>
         </div>
       </template>
     </BottomSheet>

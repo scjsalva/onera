@@ -12,6 +12,6 @@
           - unless group.archived?
             = button_to icon_tag("x"), group_withdrawal_path(group, withdrawal), method: :delete,
                         class: "press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600", "aria-label": "Remove", title: "Remove",
-                        form: { data: { confirm: "Remove this withdrawal?", confirm_label: "Remove" } }
+                        form: { data: { confirm: "Remove this withdrawal?", confirm_icon: "trash", confirm_label: "Remove" } }
 - unless group.archived?
   = link_to "Record a cash withdrawal", new_group_withdrawal_path(group), class: "block text-center text-xs font-medium text-brand-600"

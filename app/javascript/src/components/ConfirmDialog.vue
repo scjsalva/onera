@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 
 // One dialog for the whole app. Any form carrying data-confirm is paused,
@@ -12,6 +13,7 @@ const message = ref('');
 const detail = ref('');
 const confirmLabel = ref('Yes, do it');
 const tone = ref('danger');
+const icon = ref('check');
 let pendingForm = null;
 
 function ask(form) {
@@ -20,6 +22,7 @@ function ask(form) {
   detail.value = form.dataset.confirmDetail || '';
   confirmLabel.value = form.dataset.confirmLabel || 'Yes, do it';
   tone.value = form.dataset.confirmTone || 'danger';
+  icon.value = form.dataset.confirmIcon || 'check';
   open.value = true;
 }
 
@@ -67,12 +70,13 @@ if (!window.__oneraConfirmBound) {
 
     <template #footer>
       <div class="sheet-actions">
-        <button type="button" class="sheet-action sheet-action-quiet" @click="cancel">Cancel</button>
+        <button type="button" class="sheet-action sheet-action-quiet" @click="cancel"><AppIcon name="x" />Cancel</button>
         <button
           type="button"
           :class="['sheet-action', tone === 'danger' ? 'sheet-action-danger' : 'sheet-action-primary']"
           @click="proceed"
         >
+          <AppIcon :name="icon" />
           {{ confirmLabel }}
         </button>
       </div>

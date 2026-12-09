@@ -21,7 +21,7 @@
               - unless group.archived?
                 = button_to icon_tag("x"), group_fund_fee_path(group, fee), method: :delete,
                             class: "press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600", "aria-label": "Remove", title: "Remove",
-                            form: { data: { confirm: "Remove this fee?", confirm_label: "Remove" } }
+                            form: { data: { confirm: "Remove this fee?", confirm_icon: "trash", confirm_label: "Remove" } }
         - unless group.archived?
           = button_to "Share them out by spending", share_out_group_fund_fees_path(group),
                       class: "mt-2 text-xs font-semibold text-brand-600"

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 import { evaluate, toField } from '@/lib/calc';
 
@@ -92,8 +93,9 @@ function use() {
 
       <template #footer>
         <div class="sheet-actions">
-          <button type="button" class="sheet-action sheet-action-quiet" @click="open = false">Cancel</button>
+          <button type="button" class="sheet-action sheet-action-quiet" @click="open = false"><AppIcon name="x" />Cancel</button>
           <button type="button" class="sheet-action sheet-action-primary" :disabled="answer === null" @click="use">
+            <AppIcon name="check" />
             Use {{ answer ?? '' }}
           </button>
         </div>

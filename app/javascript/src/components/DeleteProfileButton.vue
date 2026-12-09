@@ -84,9 +84,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" :value="token" />
           <button type="button" class="sheet-action sheet-action-quiet" @click="open = false">
+            <AppIcon name="x" />
             Keep my profile
           </button>
-          <button type="submit" class="sheet-action sheet-action-danger">Yes, delete it</button>
+          <button type="submit" class="sheet-action sheet-action-danger"><AppIcon name="trash" />Yes, delete it</button>
         </form>
       </template>
     </BottomSheet>
