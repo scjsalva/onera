@@ -63,7 +63,7 @@
       %p.text-sm.text-ink-500 Nothing recorded yet.
 
   %section{ data: { reveal: true } }
-    %h2.mb-2.text-sm.font-semibold.text-ink-900 Events
+    %h2.mb-2.text-sm.font-semibold.text-ink-900 Last 20 events
     - if @events.any?
       %ol.card.divide-y.divide-ink-100.overflow-hidden
         - @events.each do |event|
