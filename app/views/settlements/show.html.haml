@@ -68,4 +68,4 @@
             %span.text-xs.text-ink-400= revision.occurred_at.strftime("%-d %b, %H:%M")
 
   - unless s.voided?
-    = link_to "Edit", edit_payment_path(s), class: "btn-secondary w-full"
+    = link_to icon_label("pencil", "Edit"), edit_payment_path(s), class: "btn-secondary w-full"

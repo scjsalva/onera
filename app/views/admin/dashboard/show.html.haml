@@ -28,7 +28,7 @@
     = render "admin/rows", title: "Exchange rates",
       rows: @latest_rates.to_h { |source, date| [source == "frankfurter" ? "ECB (live feed)" : source.humanize, date.strftime("%-d %b %Y")] }.presence || { "No rates on file" => "" } do
       .px-4.py-3
-        = button_to "Get latest rates", admin_refresh_exchange_rates_path, class: "btn-secondary w-full",
+        = button_to icon_label("refresh", "Get latest rates"), admin_refresh_exchange_rates_path, class: "btn-secondary w-full",
           data: { turbo_submits_with: "Getting rates…" }
 
     = render "admin/rows", title: "Running",

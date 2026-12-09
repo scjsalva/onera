@@ -10,4 +10,6 @@ module IconsHelper
       tag.path(d: ICONS.fetch(name.to_s), "stroke-linecap": "round", "stroke-linejoin": "round")
     end
   end
+
+  def icon_label(name, text) = safe_join([ icon_tag(name), text ])
 end

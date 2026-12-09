@@ -57,7 +57,7 @@
     - else
       = render "shared/empty_state", title: "No groups yet",
                body: "Start one for a trip, a flat, or anything else you split.",
-               action: link_to("Create a group", new_group_path, class: "btn-primary")
+               action: link_to(icon_label("plus", "Create a group"), new_group_path, class: "btn-primary")
 
   -# Recent activity, kept short: the full lists live behind their own tabs.
   - if @recent_expenses.any?

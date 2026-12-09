@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import AvatarBubble from './AvatarBubble.vue';
 import BottomSheet from './BottomSheet.vue';
@@ -118,7 +119,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           <p v-else class="px-4 py-4 text-sm text-ink-500">Nothing outstanding in {{ bucket.currency.code }}.</p>
         </section>
 
-        <a :href="recordPath" class="btn-primary w-full">Record a payment</a>
+        <a :href="recordPath" class="btn-primary w-full"><AppIcon name="cash" />Record a payment</a>
       </div>
 
       <!-- Convert everything into one currency -->
@@ -205,13 +206,14 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           :disabled="!canLock"
           @click="confirming = true"
         >
+          <AppIcon name="lock" />
           Lock these rates
         </button>
         <p v-else class="rounded-xl bg-positive-50 px-4 py-3 text-sm text-positive-700">
           Every currency in this group is already locked to {{ target }}.
         </p>
 
-        <a :href="recordPath" class="btn-secondary w-full">Record a payment instead</a>
+        <a :href="recordPath" class="btn-secondary w-full"><AppIcon name="cash" />Record a payment instead</a>
       </div>
     </Transition>
 

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 
 // Removing yourself is irreversible and easy to misread as "delete all my
@@ -28,7 +29,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
       <p class="mt-1 text-sm text-ink-500">
         Removes you from Onera without touching any money you're part of.
       </p>
-      <button type="button" class="btn-danger mt-3 w-full" @click="open = true">Delete profile</button>
+      <button type="button" class="btn-danger mt-3 w-full" @click="open = true"><AppIcon name="trash" />Delete profile</button>
     </div>
 
     <BottomSheet :open="open" title="Delete your profile?" @close="open = false">

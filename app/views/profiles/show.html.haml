@@ -24,7 +24,7 @@
         %dt.text-ink-500 Groups
         %dd.font-medium.text-ink-900= current_user.groups.active.count
 
-    = link_to "Edit profile", edit_profile_path, class: "btn-secondary mt-5 w-full"
+    = link_to icon_label("pencil", "Edit profile"), edit_profile_path, class: "btn-secondary mt-5 w-full"
 
   %section.card.card-pad{ data: { reveal: true } }
     %h2.mb-3.text-sm.font-semibold.text-ink-900 Across all groups
@@ -42,4 +42,5 @@
           %path{ "stroke-linecap" => "round", "stroke-linejoin" => "round", d: "M9 5l7 7-7 7" }
 
   = button_to destroy_user_session_path, method: :delete, class: "btn-danger w-full" do
+    = icon_tag("logout")
     Sign out

@@ -48,7 +48,7 @@
       %li.flex.gap-2
         %span.text-ink-400 ·
         %span Everyone in the group is told.
-    = button_to "Archive group", archive_group_path(@group), method: :patch,
+    = button_to icon_label("archive", "Archive group"), archive_group_path(@group), method: :patch,
                 class: "btn-secondary mt-4 w-full",
                 form: { data: { confirm: "Archive #{@group.name}?", confirm_detail: "It stops taking expenses and leaves your totals. Nothing is deleted, and you can reopen it from here.", confirm_label: "Archive", confirm_tone: "primary" } }
 
@@ -57,5 +57,5 @@
     %h2.font-semibold.text-ink-900 Delete this group
     %p.mt-1.text-sm.text-ink-500
       It has nothing in it, so there is nothing to keep.
-    = button_to "Delete group", group_path(@group), method: :delete, class: "btn-danger mt-3 w-full",
+    = button_to icon_label("trash", "Delete group"), group_path(@group), method: :delete, class: "btn-danger mt-3 w-full",
                 form: { data: { confirm: "Delete #{@group.name}?", confirm_detail: "This one is empty, so it can go for good.", confirm_label: "Delete" } }
