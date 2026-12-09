@@ -1,47 +1,32 @@
 - page_title "Admin"
 - content_for :heading, "Admin"
 - content_for :back_path, profile_path
+- current = KeepAliveWindow.upcoming.find(&:current?)
+- upcoming = KeepAliveWindow.upcoming.first
+- awake = if KeepAlive.on? then "On" elsif current then "Scheduled" elsif upcoming then "Off · next #{upcoming.starts_at.strftime('%-d %b')}" else "Off" end
+- limit = 512.megabytes
+- used = 100.0 * @database_bytes / limit
 
-= render "admin/nav"
+.space-y-6
+  %nav.card.divide-y.divide-ink-100.overflow-hidden{ data: { reveal: true } }
+    = render "admin/link", path: admin_keep_alive_path, label: "Keep-alive", hint: "Stop Render putting the app to sleep", detail: awake
+    = render "admin/link", path: admin_users_path, label: "People", hint: "Everyone with an account", detail: @counts["People"]
 
-.space-y-5
-  %section.card.card-pad{ data: { reveal: true } }
-    %h2.text-sm.font-semibold.text-ink-900 Records
-    %dl.mt-3.grid.grid-cols-2.gap-3.text-sm
-      - @counts.each do |label, count|
-        %div
-          %dt.text-ink-500= label
-          %dd.text-lg.font-semibold.text-ink-900.tnum= number_with_delimiter(count)
+  .grid.gap-6.lg:grid-cols-2
+    = render "admin/rows", title: "Records", rows: @counts.except("People").transform_values { |count| number_with_delimiter(count) }
 
-  %section.card.card-pad{ data: { reveal: true } }
-    %h2.text-sm.font-semibold.text-ink-900 Database
-    - limit = 512.megabytes
-    %p.mt-2.text-sm.text-ink-700
-      = "#{number_to_human_size(@database_bytes)} of Neon's free #{number_to_human_size(limit)}"
-      %span.text-ink-500= "(#{(100.0 * @database_bytes / limit).round(1)}%)"
-    .mt-2.h-2.overflow-hidden.rounded-full.bg-ink-100
-      .h-full.rounded-full.bg-brand-600{ style: "width: #{[100.0 * @database_bytes / limit, 100].min.round(1)}%" }
-    %p.mt-2.text-xs.text-ink-500= "Proof pictures take #{number_to_human_size(@proof_bytes)} of it."
+    %section{ data: { reveal: true } }
+      %h2.mb-2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Database
+      .card.card-pad
+        .flex.items-baseline.justify-between.text-sm
+          %span.font-medium.text-ink-900= number_to_human_size(@database_bytes)
+          %span.text-ink-500= "of #{number_to_human_size(limit)} free on Neon"
+        .mt-2.h-2.overflow-hidden.rounded-full.bg-ink-100
+          .h-full.rounded-full.bg-brand-600{ style: "width: #{[used, 100].min.round(1)}%" }
+        %p.mt-2.text-xs.text-ink-500= "#{used.round(1)}% used. Proof pictures take #{number_to_human_size(@proof_bytes)}."
 
-  %section.card.card-pad{ data: { reveal: true } }
-    %h2.text-sm.font-semibold.text-ink-900 Exchange rates
-    %dl.mt-3.space-y-1.text-sm
-      - @latest_rates.each do |source, date|
-        .flex.justify-between
-          %dt.text-ink-500= source == "frankfurter" ? "ECB (live feed)" : source.humanize
-          %dd.text-ink-900= "latest #{date.strftime('%-d %b %Y')}"
-      - if @latest_rates.empty?
-        %p.text-ink-500 No rates on file.
+    = render "admin/rows", title: "Exchange rates",
+      rows: @latest_rates.to_h { |source, date| [source == "frankfurter" ? "ECB (live feed)" : source.humanize, date.strftime("%-d %b %Y")] }.presence || { "No rates on file" => "" }
 
-  %section.card.card-pad{ data: { reveal: true } }
-    %h2.text-sm.font-semibold.text-ink-900 Running
-    %dl.mt-3.space-y-1.text-sm
-      .flex.justify-between
-        %dt.text-ink-500 Commit
-        %dd.font-mono.text-ink-900= @commit ? @commit.first(7) : "unknown"
-      .flex.justify-between
-        %dt.text-ink-500 Ruby / Rails
-        %dd.text-ink-900= "#{RUBY_VERSION} / #{Rails.version}"
-      .flex.justify-between
-        %dt.text-ink-500 Time zone
-        %dd.text-ink-900= Time.zone.name
+    = render "admin/rows", title: "Running",
+      rows: { "Commit" => (@commit ? @commit.first(7) : "unknown"), "Ruby / Rails" => "#{RUBY_VERSION} / #{Rails.version}", "Time zone" => Time.zone.name }
