@@ -10,7 +10,8 @@
     = form_with url: friendships_path, method: :post, class: "mt-3 flex gap-2" do |form|
       = form.text_field :login, class: "input flex-1", placeholder: "username or email",
                         autocapitalize: "none", autocorrect: "off", spellcheck: false
-      = form.submit "Add", class: "btn-primary shrink-0"
+      = form.button type: "submit", class: "btn-primary shrink-0", "aria-label": "Add", title: "Add" do
+        = icon_tag("user-plus")
 
   - if @incoming.any?
     %section
@@ -22,8 +23,10 @@
             %span.min-w-0.flex-1
               %span.block.truncate.font-medium.text-ink-900= request.requester.name
               %span.block.truncate.text-xs.text-ink-500= "@#{request.requester.username}"
-            = button_to "Accept", accept_friendship_path(request), method: :patch, class: "btn-primary btn-sm shrink-0"
-            = button_to "Ignore", friendship_path(request), method: :delete, class: "btn-ghost btn-sm shrink-0"
+            = button_to icon_tag("check"), accept_friendship_path(request), method: :patch, class: "btn-primary btn-sm shrink-0",
+                        "aria-label": "Accept", title: "Accept"
+            = button_to icon_tag("x"), friendship_path(request), method: :delete, class: "btn-ghost btn-sm shrink-0",
+                        "aria-label": "Ignore", title: "Ignore"
 
   %section
     .mb-2.flex.items-baseline.justify-between
@@ -50,7 +53,7 @@
                   = "@#{person.username}"
             - if line
               - mine = line.from_user.id == current_user.id
-              = link_to mine ? "Pay" : "Record",
+              = link_to icon_label("cash", mine ? "Pay" : "Record"),
                         new_settlement_path(payer_id: line.from_user.id, recipient_id: line.to_user.id,
                                             amount: line.amount.to_input, currency_code: line.currency.code),
                         class: "btn-secondary btn-sm shrink-0"
@@ -76,7 +79,8 @@
             %span.min-w-0.flex-1
               %span.block.truncate.font-medium.text-ink-900= request.addressee.name
               %span.block.text-xs.text-ink-500 Waiting for them to accept
-            = button_to "Cancel", friendship_path(request), method: :delete, class: "btn-ghost btn-sm shrink-0"
+            = button_to icon_tag("x"), friendship_path(request), method: :delete, class: "btn-ghost btn-sm shrink-0",
+                        "aria-label": "Cancel request", title: "Cancel request"
 
   %section.card.card-pad{ data: { reveal: true } }
     %h2.text-sm.font-semibold.text-ink-900 Not on Onera yet?

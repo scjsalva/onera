@@ -10,5 +10,5 @@
       %p.mt-1.text-sm.text-ink-600
         Everything here is kept and readable. It takes no new expenses or payments, and its balances
         stay out of your totals until you reopen it.
-      = link_to "Reopen this group", restore_group_path(group), data: { turbo_method: :patch },
+      = link_to icon_label("undo", "Reopen this group"), restore_group_path(group), data: { turbo_method: :patch },
                 class: "btn-secondary btn-sm mt-3"

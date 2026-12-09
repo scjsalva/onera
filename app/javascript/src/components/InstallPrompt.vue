@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // Offers to put Onera on the home screen, where it opens without browser
 // chrome and behaves like any other app on the phone.
@@ -148,6 +149,7 @@ const shareLocation = computed(() => ({
             class="btn-primary btn-sm shrink-0"
             @click="install"
           >
+            <AppIcon name="download" />
             Add
           </button>
           <button

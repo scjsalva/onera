@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 import SegmentedControl from './SegmentedControl.vue';
 
@@ -145,7 +146,7 @@ function setPeriod(value) {
         <input v-model="state.from" type="date" class="input py-2 text-sm" />
         <span class="text-xs text-ink-400">to</span>
         <input v-model="state.to" type="date" class="input py-2 text-sm" />
-        <button type="button" class="btn-primary btn-sm shrink-0" @click="apply">Go</button>
+        <button type="button" class="btn-primary btn-sm shrink-0" aria-label="Go" title="Go" @click="apply"><AppIcon name="arrow-right" /></button>
       </div>
     </Transition>
 

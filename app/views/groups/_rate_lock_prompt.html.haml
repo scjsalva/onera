@@ -9,4 +9,4 @@
         in #{pending.map { |p| p.currency.code }.to_sentence}
       %p.mt-1.text-sm.text-ink-600
         Still shown at an estimated rate. Settle up to choose the rate that counts.
-      = link_to "Settle up", group_settle_up_path(group), class: "btn-primary btn-sm mt-3"
+      = link_to icon_label("scale", "Settle up"), group_settle_up_path(group), class: "btn-primary btn-sm mt-3"
