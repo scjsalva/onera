@@ -104,6 +104,7 @@ const feesValid = computed(() =>
 // voiding every month but one, which is better done by voiding and re-adding.
 const inPlan = Boolean(existing?.installments);
 const installments = ref(inPlan);
+const hold = ref(false);
 const termsValid = computed(() => {
   const terms = Number(form.value.terms);
   return Number.isInteger(terms) && terms >= 2 && terms <= 120;
@@ -340,6 +341,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
       <input type="hidden" name="expense[spent_on]" :value="form.spent_on" />
       <input type="hidden" name="expense[category_id]" :value="form.category_id ?? ''" />
       <input type="hidden" name="expense[notes]" :value="form.notes ?? ''" />
+      <input v-if="hold" type="hidden" name="expense[hold]" value="1" />
       <template v-if="installments">
         <input type="hidden" name="expense[installments][terms]" :value="form.terms" />
         <input type="hidden" name="expense[installments][start_on]" :value="form.spent_on" />
@@ -421,6 +423,17 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                 </option>
               </select>
             </div>
+          </div>
+
+          <div v-if="!existing">
+            <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
+              <input v-model="hold" type="checkbox" class="rounded border-ink-300" />
+              Put on hold
+            </label>
+            <p class="mt-1 pl-6 text-xs leading-relaxed text-ink-500">
+              Everyone can see it, but nobody owes anything until you release it. Handy while the final amount is
+              still coming.
+            </p>
           </div>
 
           <div>
@@ -666,8 +679,8 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
               <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
             </svg>
-            <AppIcon v-else name="check" />
-            {{ existing ? 'Save changes' : installments ? 'Add installments' : 'Add expense' }}
+            <AppIcon v-else :name="hold ? 'pause' : 'check'" />
+            {{ existing ? 'Save changes' : hold ? 'Add and hold' : installments ? 'Add installments' : 'Add expense' }}
           </span>
         </button>
       </div>

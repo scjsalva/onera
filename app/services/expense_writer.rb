@@ -178,6 +178,9 @@ class ExpenseWriter
     errors << "A fee can only go on someone on the expense" if fee_rows.any? { _1[:user_id] && involved.exclude?(_1[:user_id]) }
   end
 
+  # Created on hold: listed for everyone, counted by nobody until released.
+  def hold_attributes = params[:hold] == "1" ? { held_at: Time.current, held_by: actor } : {}
+
   def apply_attributes(expense)
     expense.assign_attributes(
       description: params[:description],

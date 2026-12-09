@@ -36,6 +36,16 @@ class InstallmentPlanWriterTest < ActiveSupport::TestCase
     end
   end
 
+  test "a plan created on hold is held whole, and months added later join the hold" do
+    first = write(hold: "1").expense
+    assert first.installment_plan.expenses.all?(&:held?)
+
+    edit(first, terms: 5)
+
+    assert_equal 5, first.installment_plan.expenses.count
+    assert first.installment_plan.expenses.reload.all?(&:held?)
+  end
+
   test "nobody's share of the plan drifts by a rounding cent" do
     plan = write(amount: "100", terms: 7).expense.installment_plan
     shares = plan.expenses.flat_map(&:expense_splits).group_by(&:user_id).transform_values { |s| s.sum(&:amount_minor) }

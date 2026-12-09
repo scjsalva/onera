@@ -166,6 +166,13 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert_equal spend, BalanceCalculator.new(@group.reload).total_spend(php).minor
   end
 
+  test "an expense can be added on hold" do
+    post_expense(hold: "1")
+
+    assert Expense.last.held?
+    assert_equal 0, BalanceCalculator.new(@group).total_spend(php).minor
+  end
+
   test "deleting is refused - expenses are voided instead" do
     post_expense
     expense = Expense.last
