@@ -24,15 +24,17 @@ class KeepAlive
 
     def on? = KeepAliveEvent.where(kind: KeepAliveEvent::SWITCHES).recent_first.pick(:kind) == "switched_on"
 
+    # Render sets RENDER_EXTERNAL_HOSTNAME on every web service, so the ping
+    # still has somewhere to go when APP_HOST was never set by hand.
     def url
-      host = ENV["APP_HOST"].presence
+      host = ENV["APP_HOST"].presence || ENV["RENDER_EXTERNAL_HOSTNAME"].presence
       host && "https://#{host}/up"
     end
 
     # Called once when the server boots. Records the boot, which after a sleep
     # is a wake, and starts the pinging thread if there is somewhere to ping.
     def start
-      KeepAliveEvent.record("boot", detail: active? ? "inside a keep-alive window" : nil)
+      KeepAliveEvent.record("boot", detail: url.nil? ? "no address to ping itself at" : ("keep-awake on" if active?))
       KeepAliveEvent.prune!
       return if url.nil?
 
