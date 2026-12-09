@@ -72,6 +72,54 @@ class AdminTest < ActionDispatch::IntegrationTest
     LiveRates.refresh_fetcher = nil
   end
 
+  test "the admin revokes and restores someone's access" do
+    sign_in_as @admin
+    get admin_user_path(@someone)
+    assert_match "Revoke access", response.body
+
+    patch access_admin_user_path(@someone)
+    assert @someone.reload.revoked?
+    delete "/sign-out"
+    get "/sign-in"
+    token = response.body[/name="authenticity_token" value="([^"]+)"/, 1]
+    post "/sign-in", params: { authenticity_token: token, user: { login: @someone.username, password: "password" } }
+    assert_equal "Your access to Onera has been revoked.", flash[:alert]
+    get "/"
+    assert_redirected_to "/sign-in"
+
+    sign_in_as @admin
+    patch access_admin_user_path(@someone)
+    refute @someone.reload.revoked?
+    sign_in_as @someone
+    assert_response :success
+  end
+
+  test "revoking signs someone out of a session they already have" do
+    sign_in_as @someone
+    get "/"
+    assert_response :success
+
+    @someone.update!(revoked_at: Time.current)
+    get "/"
+    assert_redirected_to "/sign-in"
+  end
+
+  test "the admin anonymizes someone, but not themselves" do
+    sign_in_as @admin
+
+    post anonymize_admin_user_path(@someone)
+    @someone.reload
+    assert @someone.archived?
+    assert_match(/\ARemoved person \d+\z/, @someone.name)
+    assert_match(/\Aremoved-\d+\z/, @someone.username)
+    refute_match "someone@example.com", @someone.email
+
+    post anonymize_admin_user_path(@admin)
+    patch access_admin_user_path(@admin)
+    refute @admin.reload.archived?
+    refute @admin.revoked?
+  end
+
   test "anyone else finds nothing there" do
     sign_in_as @someone
 
@@ -86,6 +134,9 @@ class AdminTest < ActionDispatch::IntegrationTest
     refute KeepAlive.on?
     post admin_refresh_exchange_rates_path
     assert_response :not_found
+    post anonymize_admin_user_path(@admin)
+    assert_response :not_found
+    refute @admin.reload.archived?
   end
 
   test "a closed admin account is not an admin" do

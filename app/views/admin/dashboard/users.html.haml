@@ -4,24 +4,26 @@
 
 %section{ data: { reveal: true } }
   %h2.mb-2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500= "Everyone (#{@users.size})"
-  %ul.card.divide-y.divide-ink-200.overflow-hidden
+  %ul.card.divide-y.divide-ink-100.overflow-hidden
     - @users.each do |user|
-      %li.flex.items-center.gap-3.px-4.py-3
-        = avatar_tag(user, size: :sm)
-        %span.min-w-0.flex-1
-          %span.flex.items-center.gap-2
-            %span.truncate.font-medium{ class: user.archived_at ? "text-ink-400" : "text-ink-900" }= user.name
-            - if user.admin?
-              %span.pill.bg-brand-50.text-brand-700 Admin
-            - if user.archived_at
-              %span.pill.bg-ink-200.text-ink-600 Closed
-          %span.block.truncate.text-xs.text-ink-500
-            = "@#{user.username}"
-            - if user.email.present?
-              = "· #{user.email}"
-          %span.block.text-xs.text-ink-400
-            = "Joined #{user.created_at.strftime('%-d %b %Y')}"
-            = "· last in #{user.last_sign_in_at ? user.last_sign_in_at.strftime('%-d %b %Y, %H:%M') : 'never'}"
-        %span.shrink-0.text-right.text-xs.text-ink-500
-          %span.block= pluralize(@group_counts.fetch(user.id, 0), "group")
-          %span.block= pluralize(@expense_counts.fetch(user.id, 0), "expense")
+      %li
+        = link_to admin_user_path(user), class: "press flex items-center gap-3 px-4 py-3 transition hover:bg-ink-50" do
+          = avatar_tag(user, size: :sm)
+          %span.min-w-0.flex-1
+            %span.flex.items-center.gap-2
+              %span.truncate.font-medium{ class: user.archived? || user.revoked? ? "text-ink-400" : "text-ink-900" }= user.name
+              - if user.admin?
+                %span.pill.bg-brand-50.text-brand-700 Admin
+              - if user.archived?
+                %span.pill.bg-ink-200.text-ink-600 Anonymized
+              - elsif user.revoked?
+                %span.pill.bg-negative-50.text-negative-700 Revoked
+            %span.block.truncate.text-xs.text-ink-500
+              = "@#{user.username}"
+              = "· #{user.email}" if user.email.present?
+              = "· last in #{user.last_sign_in_at ? user.last_sign_in_at.strftime('%-d %b %Y') : 'never'}"
+          %span.shrink-0.text-right.text-xs.text-ink-500
+            %span.block= pluralize(@group_counts.fetch(user.id, 0), "group")
+            %span.block= pluralize(@expense_counts.fetch(user.id, 0), "expense")
+          %svg.icon-md.shrink-0.text-ink-400{ fill: "none", stroke: "currentColor", "stroke-width" => "2", viewBox: "0 0 24 24" }
+            %path{ "stroke-linecap" => "round", "stroke-linejoin" => "round", d: "M9 5l7 7-7 7" }

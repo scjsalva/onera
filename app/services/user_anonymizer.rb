@@ -5,7 +5,7 @@
 # The row survives, because expenses, payers, splits and settlements point at
 # it - destroying it would either orphan that history or cascade a delete
 # through records the app promises never to destroy. What is removed is the
-# identity: name, email and date of birth are cleared for good.
+# identity: name, username, email and date of birth are cleared for good.
 #
 # Each anonymized person keeps a number, so a group with two of them shows
 # "Removed person 1" and "Removed person 2" rather than two identical rows.
@@ -32,6 +32,8 @@ class UserAnonymizer
 
       user.update!(
         name: "Removed person #{ordinal}",
+        username: "removed-#{ordinal}",
+        avatar_seed: nil,
         # Email is the sign-in identity and must stay present and unique, so
         # it becomes a placeholder on a domain that can never receive mail.
         email: "removed-#{ordinal}@closed.onera.invalid",
