@@ -1,0 +1,9 @@
+-# A titled card of label / value rows, the way a settings screen lists facts.
+%section{ data: { reveal: true } }
+  %h2.mb-2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500= title
+  %dl.card.divide-y.divide-ink-100.overflow-hidden
+    - rows.each do |label, value|
+      .flex.items-center.justify-between.gap-3.px-4.py-3.text-sm
+        %dt.text-ink-600= label
+        %dd.text-right.font-medium.text-ink-900.tnum= value
+    = yield if block_given?

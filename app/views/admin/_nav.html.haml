@@ -1,4 +1,0 @@
-- tabs = [["Overview", admin_root_path], ["People", admin_users_path], ["Keep-alive", admin_keep_alive_path]]
-%nav.mb-5.flex.gap-2
-  - tabs.each do |(label, path)|
-    = link_to label, path, class: "pill #{current_page?(path) ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600'}"
