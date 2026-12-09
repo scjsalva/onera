@@ -1,0 +1,32 @@
+name: Wake
+
+# Wakes the app each morning. Render answers cron-job.org's requests to the
+# sleeping app with a 503 (x-render-routing: hibernate-wake-error) and never
+# boots it, while an ordinary visit wakes it in about 45 seconds. So a
+# headless Chrome opens the app the way a person would and waits until it
+# answers. Whether it then stays up is the app's own keep-alive schedule, set
+# on the admin page; outside a window it just sleeps again.
+on:
+  schedule:
+    - cron: "30 22 * * *" # 06:30 Manila. GitHub often starts these late.
+  workflow_dispatch:
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      URL: https://onera-yqv9.onrender.com/up
+    steps:
+      - name: Open the app in Chrome until it answers
+        run: |
+          google-chrome --headless=new --no-first-run --user-data-dir="$RUNNER_TEMP/chrome" \
+            --remote-debugging-port=9222 "$URL" > /dev/null 2>&1 &
+          for attempt in $(seq 1 36); do
+            sleep 5
+            status=$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$URL" || true)
+            echo "$(date -u +%H:%M:%S) $status"
+            [ "$status" = 200 ] && exit 0
+          done
+          echo "::error::The app did not answer within 3 minutes"
+          exit 1
