@@ -60,6 +60,34 @@ class Notifier
     end
   end
 
+  def self.expense_held(expense, actor:)
+    return if expense.personal?
+
+    affected(expense).each do |user|
+      Notifier.deliver(
+        user:, actor:, group: expense.group, subject: expense,
+        kind: "expense.held",
+        title: "#{actor&.name || 'Someone'} put #{expense.description} on hold",
+        body: "It doesn't count towards anyone's balance until it's released.",
+        url: Rails.application.routes.url_helpers.expense_path(expense)
+      )
+    end
+  end
+
+  def self.expense_released(expense, actor:)
+    return if expense.personal?
+
+    affected(expense).each do |user|
+      Notifier.deliver(
+        user:, actor:, group: expense.group, subject: expense,
+        kind: "expense.released",
+        title: "#{actor&.name || 'Someone'} released #{expense.description}",
+        body: summary_for(expense, user, expense.share_for(user.id)),
+        url: Rails.application.routes.url_helpers.expense_path(expense)
+      )
+    end
+  end
+
   # The person who received the money hears about it; the payer already knows.
   def self.settlement_created(settlement, actor:)
     routes = Rails.application.routes.url_helpers

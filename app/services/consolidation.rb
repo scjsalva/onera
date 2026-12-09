@@ -57,7 +57,7 @@ class Consolidation
   def locked?(currency)
     return true if currency.code == target_currency.code
 
-    group.expenses.active.where(currency_code: currency.code).where(rate_locked_at: nil).none?
+    group.expenses.active.unheld.where(currency_code: currency.code).where(rate_locked_at: nil).none?
   end
 
   def estimated? = source_currencies.any? { |currency| !locked?(currency) }
@@ -149,7 +149,7 @@ class Consolidation
   end
 
   def locked_rate_for(currency)
-    group.expenses.active.rate_locked
+    group.expenses.active.unheld.rate_locked
          .where(currency_code: currency.code, base_currency_code: target_currency.code)
          .order(rate_locked_at: :desc)
          .pick(:exchange_rate)

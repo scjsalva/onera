@@ -20,7 +20,7 @@ class RateLocker
   def self.pending_for(group, target_currency: nil)
     target = target_currency || group.base_currency
 
-    group.expenses.active.where(rate_locked_at: nil).where.not(currency_code: target.code)
+    group.expenses.active.unheld.where(rate_locked_at: nil).where.not(currency_code: target.code)
          .group(:currency_code)
          .pluck(Arel.sql("currency_code, COUNT(*), SUM(amount_minor)"))
          .filter_map do |code, count, total|
@@ -62,7 +62,7 @@ class RateLocker
 
     ActiveRecord::Base.transaction do
       resolved.each do |code, rate|
-        group.expenses.active.where(rate_locked_at: nil, currency_code: code)
+        group.expenses.active.unheld.where(rate_locked_at: nil, currency_code: code)
              .includes(:expense_payers, :expense_splits).find_each do |expense|
           lock_expense(expense, rate)
           locked += 1

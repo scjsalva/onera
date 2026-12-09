@@ -3,7 +3,7 @@
 # Handles group expenses and personal ones through the same path. A blank
 # expense[group_id] means the expense belongs to the person, not a group.
 class ExpensesController < ApplicationController
-  before_action :load_expense, only: %i[show edit update void restore destroy]
+  before_action :load_expense, only: %i[show edit update void restore hold release destroy]
 
   def index
     @filter = expense_filter
@@ -85,12 +85,30 @@ class ExpensesController < ApplicationController
                 alert: result.errors.first
   end
 
+  def hold
+    change_hold(:hold, "On hold. It won't count towards balances until it's released.")
+  end
+
+  def release
+    change_hold(:release, "Released. It counts towards balances now.")
+  end
+
   def destroy
     redirect_to expense_path(@expense),
                 alert: "Expenses are voided rather than deleted, so the history stays intact."
   end
 
   private
+
+  def change_hold(action, notice)
+    if @expense.group&.archived?
+      return redirect_to expense_path(@expense),
+                         alert: "#{@expense.group.name} is archived, so its expenses can't be changed."
+    end
+
+    result = ExpenseHolder.new(expense: @expense, actor: current_user).public_send(action)
+    redirect_to expense_path(@expense), notice: result.success? ? notice : nil, alert: result.errors.first
+  end
 
   # Only expenses in the viewer's groups, or their own personal ones.
   def load_expense
