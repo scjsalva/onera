@@ -26,6 +26,17 @@ class LiveRatesTest < ActiveSupport::TestCase
     assert_equal BigDecimal("62.5"), ExchangeRateProvider.new(from: "USD", to: "PHP", on:).rate
   end
 
+  test "refresh asks the feed again even when it was just checked, and says what it got" do
+    friday = Date.new(2026, 11, 27)
+    calls = 0
+    fetcher = ->(_) { calls += 1; payload(friday, "USD" => 0.016) }
+
+    LiveRates.ensure!(friday, fetcher:)
+    assert_equal friday, LiveRates.refresh!(fetcher:)
+    assert_equal 2, calls
+    assert_nil LiveRates.refresh!(fetcher: ->(_) { raise Net::ReadTimeout })
+  end
+
   test "a weekend is served by the last working day without fetching again" do
     friday = Date.new(2026, 11, 27)
     calls = 0
