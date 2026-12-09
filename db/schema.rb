@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -280,6 +280,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_160000) do
     t.string "detail"
     t.datetime "created_at", null: false
     t.index ["created_at"], name: "index_keep_alive_events_on_created_at"
+  end
+
+  create_table "keep_alive_windows", force: :cascade do |t|
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.string "opens_at", limit: 5, null: false
+    t.string "closes_at", limit: 5, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "notifications", force: :cascade do |t|

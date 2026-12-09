@@ -33,6 +33,30 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_match "Net::ReadTimeout", response.body
   end
 
+  test "the admin schedules, removes and suspends keep-alive" do
+    sign_in_as @admin
+
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-10", ends_on: "2026-12-10",
+                                                                       opens_at: "08:00", closes_at: "23:00" } }
+    assert_redirected_to admin_keep_alive_path
+    window = KeepAliveWindow.sole
+    follow_redirect!
+    assert_match "10 Dec 2026 – 10 Dec 2026, 08:00–23:00", response.body
+
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-10", ends_on: "2026-12-10",
+                                                                       opens_at: "23:00", closes_at: "08:00" } }
+    assert_equal 1, KeepAliveWindow.count
+    assert_equal "Closes at must be after the opening time", flash[:alert]
+
+    patch admin_keep_alive_switch_path
+    assert KeepAlive.suspended?
+    patch admin_keep_alive_switch_path
+    refute KeepAlive.suspended?
+
+    delete admin_keep_alive_window_path(window)
+    assert_empty KeepAliveWindow.all
+  end
+
   test "anyone else finds nothing there" do
     sign_in_as @someone
 
@@ -42,6 +66,9 @@ class AdminTest < ActionDispatch::IntegrationTest
       get path
       assert_response :not_found
     end
+    patch admin_keep_alive_switch_path
+    assert_response :not_found
+    refute KeepAlive.suspended?
   end
 
   test "a closed admin account is not an admin" do

@@ -2,9 +2,9 @@
 
 require "net/http"
 
-# Keeps the free Render instance awake inside the windows in
-# config/keep_alive.yml by requesting the app's own public URL every few
-# minutes. The request has to leave and come back through Render's proxy to
+# Keeps the free Render instance awake inside the keep-alive windows set on
+# the admin page, unless it is suspended there, by requesting the app's own
+# public URL every few minutes. The request has to leave and come back through Render's proxy to
 # count as traffic, so it goes to APP_HOST rather than to localhost.
 #
 # It cannot wake a sleeping app - nothing runs while it sleeps - so an
@@ -15,26 +15,17 @@ class KeepAlive
   TIMEOUT = 15
   CHECK_EVERY = 60
 
-  Window = Struct.new(:dates, :hours, keyword_init: true)
-
   class << self
     def config = @config ||= Rails.application.config_for(:keep_alive)
 
     def zone = ActiveSupport::TimeZone[config[:time_zone]]
     def interval = config[:interval_minutes].to_i.minutes
 
-    def windows
-      @windows ||= Array(config[:windows]).map do |window|
-        open, close = window[:hours].to_s.split("-").map { |time| time.delete(":").to_i }
-        Window.new(dates: Date.parse(window[:from].to_s)..Date.parse(window[:to].to_s), hours: open...close)
-      end
+    def active?(at = Time.current)
+      !suspended? && KeepAliveWindow.covering?(at.in_time_zone(zone))
     end
 
-    def active?(at = Time.current)
-      local = at.in_time_zone(zone)
-      clock = (local.hour * 100) + local.min
-      windows.any? { |window| window.dates.cover?(local.to_date) && window.hours.cover?(clock) }
-    end
+    def suspended? = KeepAliveEvent.where(kind: KeepAliveEvent::SWITCHES).recent_first.pick(:kind) == "suspended"
 
     def url
       host = ENV["APP_HOST"].presence
@@ -53,10 +44,14 @@ class KeepAlive
         last = Time.current
         loop do
           sleep CHECK_EVERY
-          next unless active? && Time.current - last >= interval
+          Rails.application.executor.wrap do
+            next unless Time.current - last >= interval && active?
 
-          last = Time.current
-          Rails.application.executor.wrap { ping }
+            last = Time.current
+            ping
+          rescue StandardError => e
+            Rails.logger.warn("[KeepAlive] check failed: #{e.message}")
+          end
         end
       end
     end

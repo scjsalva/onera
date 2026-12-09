@@ -1,18 +1,45 @@
 - page_title "Admin · Keep-alive"
 - content_for :heading, "Admin"
 - content_for :back_path, profile_path
-- labels = { "boot" => "Woke / started", "self_ping" => "Own ping", "external" => "Cron ping" }
+- labels = { "boot" => "Woke / started", "self_ping" => "Own ping", "external" => "Cron ping",
+  "suspended" => "Suspended", "resumed" => "Resumed" }
 
 = render "admin/nav"
 
 .space-y-5
-  %section.card.card-pad{ data: { reveal: true } }
-    %h2.text-sm.font-semibold.text-ink-900 Windows (Manila time)
-    %ul.mt-2.space-y-1.text-sm.text-ink-700
-      - @windows.each do |window|
-        %li= "#{window.dates.begin.strftime('%-d %b %Y')} – #{window.dates.end.strftime('%-d %b %Y')}, #{format('%04d', window.hours.begin).insert(2, ':')}–#{format('%04d', window.hours.end).insert(2, ':')}"
-    %p.mt-2.text-xs.text-ink-500
-      = KeepAlive.active? ? "Inside a window now: pinging itself every #{KeepAlive.interval.inspect}." : "Outside every window now: allowed to sleep."
+  %section.card.card-pad.space-y-3{ data: { reveal: true } }
+    .flex.items-center.justify-between.gap-3
+      %h2.text-sm.font-semibold.text-ink-900 Windows (Manila time)
+      = button_to (KeepAlive.suspended? ? "Resume" : "Suspend"), admin_keep_alive_switch_path, method: :patch,
+        class: KeepAlive.suspended? ? "btn-primary" : "btn-secondary"
+    - if @windows.any?
+      %ul.divide-y.divide-ink-100.text-sm.text-ink-700
+        - @windows.each do |window|
+          %li.flex.items-center.justify-between.gap-3.py-1.5
+            %span= "#{window.starts_on.strftime('%-d %b %Y')} – #{window.ends_on.strftime('%-d %b %Y')}, #{window.opens_at}–#{window.closes_at}"
+            = button_to "Remove", admin_keep_alive_window_path(window), method: :delete,
+              class: "text-xs font-medium text-negative-600"
+    - else
+      %p.text-sm.text-ink-500 No windows.
+    = form_with model: KeepAliveWindow.new, url: admin_keep_alive_windows_path, class: "grid grid-cols-2 gap-2" do |form|
+      %div
+        = form.label :starts_on, "From", class: "label"
+        = form.date_field :starts_on, class: "input", required: true
+      %div
+        = form.label :ends_on, "To", class: "label"
+        = form.date_field :ends_on, class: "input", required: true
+      %div
+        = form.label :opens_at, "Awake from", class: "label"
+        = form.time_field :opens_at, class: "input", required: true
+      %div
+        = form.label :closes_at, "Until", class: "label"
+        = form.time_field :closes_at, class: "input", required: true
+      = form.submit "Add window", class: "btn-secondary col-span-2"
+    %p.text-xs.text-ink-500
+      - if KeepAlive.suspended?
+        Suspended: not pinging itself, whatever the windows say. Cron-job.org still visits on its own schedule.
+      - else
+        = KeepAlive.active? ? "Inside a window now: pinging itself every #{KeepAlive.interval.inspect}." : "Outside every window now: allowed to sleep."
       A start in the middle of a window means it slept in between.
 
   %section{ data: { reveal: true } }

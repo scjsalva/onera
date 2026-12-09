@@ -101,6 +101,8 @@ Rails.application.routes.draw do
     root "dashboard#show"
     get "users", to: "dashboard#users"
     get "keep-alive", to: "dashboard#keep_alive", as: :keep_alive
+    patch "keep-alive/switch", to: "keep_alive_windows#switch", as: :keep_alive_switch
+    resources :keep_alive_windows, path: "keep-alive/windows", only: %i[create destroy]
   end
 
   get "up", to: "health#show", as: :rails_health_check

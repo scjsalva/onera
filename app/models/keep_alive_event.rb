@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class KeepAliveEvent < ApplicationRecord
-  KINDS = %w[boot self_ping external].freeze
+  KINDS = %w[boot self_ping external suspended resumed].freeze
+  SWITCHES = %w[suspended resumed].freeze
   KEEP_FOR = 60.days
 
   validates :kind, inclusion: { in: KINDS }
@@ -14,5 +15,6 @@ class KeepAliveEvent < ApplicationRecord
     Rails.logger.warn("[KeepAlive] could not record #{kind}: #{e.message}")
   end
 
-  def self.prune! = where(created_at: ...KEEP_FOR.ago).delete_all
+  # The switches are kept, since the last one says whether keep-alive is suspended.
+  def self.prune! = where.not(kind: SWITCHES).where(created_at: ...KEEP_FOR.ago).delete_all
 end
