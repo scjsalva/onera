@@ -1,5 +1,4 @@
-# How the app keeps itself awake. The windows themselves are set on the admin
-# keep-alive page; their dates and hours are in this time zone.
+# How often the app pings itself while keep-awake is on. The switch and the
+# schedule are on the admin keep-alive page.
 shared:
-  time_zone: Asia/Manila
   interval_minutes: 10

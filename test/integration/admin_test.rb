@@ -33,25 +33,24 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_match "Net::ReadTimeout", response.body
   end
 
-  test "the admin schedules, removes and suspends keep-alive" do
+  test "the admin schedules, removes and switches keep-awake" do
     sign_in_as @admin
 
-    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-10", ends_on: "2026-12-10",
-                                                                       opens_at: "08:00", closes_at: "23:00" } }
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_at: "2026-12-10T08:00", ends_at: "2026-12-10T23:00" } }
     assert_redirected_to admin_keep_alive_path
     window = KeepAliveWindow.sole
+    assert_equal Time.zone.parse("2026-12-10 08:00"), window.starts_at
     follow_redirect!
-    assert_match "10 Dec 2026 – 10 Dec 2026, 08:00–23:00", response.body
+    assert_match "Thu 10 Dec, 8:00 AM – 11:00 PM", response.body
 
-    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-10", ends_on: "2026-12-10",
-                                                                       opens_at: "23:00", closes_at: "08:00" } }
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_at: "2026-12-10T23:00", ends_at: "2026-12-10T08:00" } }
     assert_equal 1, KeepAliveWindow.count
-    assert_equal "Closes at must be after the opening time", flash[:alert]
+    assert_equal "Ends at must be after the start", flash[:alert]
 
     patch admin_keep_alive_switch_path
-    assert KeepAlive.suspended?
+    assert KeepAlive.on?
     patch admin_keep_alive_switch_path
-    refute KeepAlive.suspended?
+    refute KeepAlive.on?
 
     delete admin_keep_alive_window_path(window)
     assert_empty KeepAliveWindow.all
@@ -68,7 +67,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     end
     patch admin_keep_alive_switch_path
     assert_response :not_found
-    refute KeepAlive.suspended?
+    refute KeepAlive.on?
   end
 
   test "a closed admin account is not an admin" do

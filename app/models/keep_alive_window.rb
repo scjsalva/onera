@@ -1,26 +1,20 @@
 # frozen_string_literal: true
 
-# A stretch of days, and the hours in each (Manila time), when the app keeps
-# itself awake. Both dates are included; the closing time is not.
+# A stretch of time when keep-awake turns itself on, from one moment to
+# another. The end is not included.
 class KeepAliveWindow < ApplicationRecord
-  CLOCK = /\A([01]\d|2[0-3]):[0-5]\d\z/
-
-  validates :starts_on, :ends_on, presence: true
-  validates :opens_at, :closes_at, format: { with: CLOCK, message: "must be a time like 07:00" }
+  validates :starts_at, :ends_at, presence: true
   validate :ends_after_it_starts
 
-  scope :ordered, -> { order(:starts_on, :opens_at) }
+  scope :upcoming, ->(at = Time.current) { where("ends_at > ?", at).order(:starts_at) }
 
-  def self.covering?(local)
-    clock = local.strftime("%H:%M")
-    where(starts_on: ..local.to_date, ends_on: local.to_date..)
-      .where("opens_at <= :clock AND closes_at > :clock", clock:).exists?
-  end
+  def self.covering?(at) = where(starts_at: ..at).where("ends_at > ?", at).exists?
+
+  def current?(at = Time.current) = starts_at <= at && ends_at > at
 
   private
 
   def ends_after_it_starts
-    errors.add(:ends_on, "can't be before the start") if starts_on && ends_on && ends_on < starts_on
-    errors.add(:closes_at, "must be after the opening time") if opens_at.to_s >= closes_at.to_s
+    errors.add(:ends_at, "must be after the start") if starts_at && ends_at && ends_at <= starts_at
   end
 end
