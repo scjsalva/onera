@@ -23,7 +23,7 @@ module Admin
     end
 
     def keep_alive
-      @windows = KeepAliveWindow.ordered
+      @windows = KeepAliveWindow.upcoming
       @events = KeepAliveEvent.recent_first.limit(20)
       @days = KeepAliveEvent.where(created_at: 14.days.ago..)
                             .group("date(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Manila')", :kind, :ok).count

@@ -2,9 +2,9 @@
 
 require "net/http"
 
-# Keeps the free Render instance awake inside the keep-alive windows set on
-# the admin page, unless it is suspended there, by requesting the app's own
-# public URL every few minutes. The request has to leave and come back through Render's proxy to
+# Keeps the free Render instance awake while the admin page's switch is on,
+# or inside a window on its schedule, by requesting the app's own public URL
+# every few minutes. The request has to leave and come back through Render's proxy to
 # count as traffic, so it goes to APP_HOST rather than to localhost.
 #
 # It cannot wake a sleeping app - nothing runs while it sleeps - so an
@@ -18,14 +18,11 @@ class KeepAlive
   class << self
     def config = @config ||= Rails.application.config_for(:keep_alive)
 
-    def zone = ActiveSupport::TimeZone[config[:time_zone]]
     def interval = config[:interval_minutes].to_i.minutes
 
-    def active?(at = Time.current)
-      !suspended? && KeepAliveWindow.covering?(at.in_time_zone(zone))
-    end
+    def active?(at = Time.current) = on? || KeepAliveWindow.covering?(at)
 
-    def suspended? = KeepAliveEvent.where(kind: KeepAliveEvent::SWITCHES).recent_first.pick(:kind) == "suspended"
+    def on? = KeepAliveEvent.where(kind: KeepAliveEvent::SWITCHES).recent_first.pick(:kind) == "switched_on"
 
     def url
       host = ENV["APP_HOST"].presence
