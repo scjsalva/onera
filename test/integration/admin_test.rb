@@ -56,6 +56,22 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_empty KeepAliveWindow.all
   end
 
+  test "the admin gets the latest exchange rates on demand" do
+    sign_in_as @admin
+    LiveRates.refresh_fetcher = ->(_) { { "date" => "2026-12-08", "rates" => { "USD" => 0.016 } } }
+
+    post admin_refresh_exchange_rates_path
+    assert_redirected_to admin_root_path
+    assert_equal "Latest rates are from 8 Dec 2026.", flash[:notice]
+    assert ExchangeRate.exists?(source: "frankfurter", base_currency_code: "USD", rate_date: "2026-12-08")
+
+    LiveRates.refresh_fetcher = ->(_) { raise SocketError }
+    post admin_refresh_exchange_rates_path
+    assert_match "Couldn't reach", flash[:alert]
+  ensure
+    LiveRates.refresh_fetcher = nil
+  end
+
   test "anyone else finds nothing there" do
     sign_in_as @someone
 
@@ -68,6 +84,8 @@ class AdminTest < ActionDispatch::IntegrationTest
     patch admin_keep_alive_switch_path
     assert_response :not_found
     refute KeepAlive.on?
+    post admin_refresh_exchange_rates_path
+    assert_response :not_found
   end
 
   test "a closed admin account is not an admin" do

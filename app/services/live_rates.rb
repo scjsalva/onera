@@ -38,9 +38,27 @@ class LiveRates
       remember(date, RETRY_AFTER_FAILURE)
     end
 
+    # Asks the feed for its latest rates now, whatever was checked recently,
+    # for the admin's button. Returns the date the feed published, or nil when
+    # it couldn't be reached.
+    def refresh!(fetcher: refresh_fetcher)
+      payload = fetcher.call(Date.current)
+      store(payload)
+      remember(Date.current, RECHECK_AFTER)
+      Date.parse(payload.fetch("date"))
+    rescue StandardError => e
+      Rails.logger.warn("[LiveRates] refresh: #{e.class}: #{e.message}")
+      nil
+    end
+
+    # Lets the integration tests stand in for the feed.
+    attr_writer :refresh_fetcher
+
     def reset! = @lock.synchronize { @checked.clear }
 
     private
+
+    def refresh_fetcher = @refresh_fetcher || method(:fetch)
 
     def recently_checked?(date)
       @lock.synchronize { (until_time = @checked[date]) && until_time > Time.current }
