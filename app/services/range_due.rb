@@ -32,7 +32,7 @@ class RangeDue
 
   def expenses
     scope = @group ? @group.expenses : Expense.personal.involving(@debtor.id).where(id: Expense.involving(@creditor.id).select(:id))
-    scope.active.where(currency_code: @currency.code, spent_on: @dates).includes(:expense_payers, :expense_splits)
+    scope.active.unheld.where(currency_code: @currency.code, spent_on: @dates).includes(:expense_payers, :expense_splits)
   end
 
   def settlements

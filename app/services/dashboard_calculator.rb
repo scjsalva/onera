@@ -195,7 +195,7 @@ class DashboardCalculator
   end
 
   def spend_by_category(filter: ExpenseFilter.new)
-    rows = ExpenseQuery.new(visible_expenses.arrived.involving(user.id), filter:).call
+    rows = ExpenseQuery.new(visible_expenses.unheld.arrived.involving(user.id), filter:).call
                        .group("categories.name", "expenses.currency_code")
                        .sum("expenses.amount_minor")
 
@@ -205,7 +205,7 @@ class DashboardCalculator
 
   def spend_by_month(months: 6, filter: ExpenseFilter.new)
     start = months.months.ago.beginning_of_month.to_date
-    rows = ExpenseQuery.new(visible_expenses.arrived.involving(user.id).where(spent_on: start..), filter:).call
+    rows = ExpenseQuery.new(visible_expenses.unheld.arrived.involving(user.id).where(spent_on: start..), filter:).call
                        .group(Arel.sql("date_trunc('month', expenses.spent_on)"), "expenses.currency_code")
                        .sum("expenses.amount_minor")
 

@@ -70,6 +70,8 @@ class User < ApplicationRecord
                               inverse_of: :created_by, dependent: :restrict_with_error
   has_many :voided_expenses, class_name: "Expense", foreign_key: :voided_by_id,
                              inverse_of: :voided_by, dependent: :nullify
+  has_many :held_expenses, class_name: "Expense", foreign_key: :held_by_id,
+                           inverse_of: :held_by, dependent: :nullify
   has_many :rate_locked_expenses, class_name: "Expense", foreign_key: :rate_locked_by_id,
                                   inverse_of: :rate_locked_by, dependent: :nullify
   has_many :created_settlements, class_name: "Settlement", foreign_key: :created_by_id,

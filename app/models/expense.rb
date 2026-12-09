@@ -9,6 +9,7 @@ class Expense < ApplicationRecord
   belongs_to :category, optional: true
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :voided_by, class_name: "User", optional: true
+  belongs_to :held_by, class_name: "User", optional: true
   belongs_to :rate_locked_by, class_name: "User", optional: true
   belongs_to :installment_plan, optional: true
   belongs_to :currency, foreign_key: :currency_code, primary_key: :code, inverse_of: :expenses
@@ -44,6 +45,7 @@ class Expense < ApplicationRecord
   scope :personal, -> { where(group_id: nil) }
   scope :shared, -> { where.not(group_id: nil) }
   scope :voided, -> { where.not(voided_at: nil) }
+  scope :unheld, -> { where(held_at: nil) }
   scope :recent_first, -> { order(spent_on: :desc, created_at: :desc, id: :desc) }
   scope :in_period, ->(from, to) { where(spent_on: from..to) }
   scope :involving, ->(user_id) {
@@ -56,7 +58,7 @@ class Expense < ApplicationRecord
   # An installment counts once its date arrives. Ordinary expenses count
   # whatever their date, as they always have.
   scope :arrived, -> { where("expenses.installment_plan_id IS NULL OR expenses.spent_on <= ?", Date.current) }
-  scope :counted, -> { active.arrived }
+  scope :counted, -> { active.unheld.arrived }
   # Lists show what has arrived plus the first installment of every plan, so a
   # plan starting next month is still visible somewhere.
   scope :listed, lambda {
@@ -65,7 +67,7 @@ class Expense < ApplicationRecord
   }
 
   scope :rate_locked, -> { where.not(rate_locked_at: nil) }
-  scope :awaiting_rate_lock, -> { active.where(rate_locked_at: nil).where("currency_code <> base_currency_code") }
+  scope :awaiting_rate_lock, -> { active.unheld.where(rate_locked_at: nil).where("currency_code <> base_currency_code") }
 
   def personal? = group_id.nil?
 
@@ -78,6 +80,7 @@ class Expense < ApplicationRecord
 
   def voided? = voided_at.present?
   def active? = voided_at.nil?
+  def held? = held_at.present?
 
   def rate_locked? = rate_locked_at.present?
   def native_currency? = currency_code == base_currency_code

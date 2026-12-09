@@ -47,6 +47,8 @@ Rails.application.routes.draw do
     member do
       patch :void
       patch :restore
+      patch :hold
+      patch :release
     end
   end
 

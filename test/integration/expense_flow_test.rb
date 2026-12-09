@@ -147,6 +147,25 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert expense.reload.active?
   end
 
+  test "a held expense stays listed but leaves the balances until it is released" do
+    post_expense
+    expense = Expense.last
+    spend = BalanceCalculator.new(@group).total_spend(php).minor
+
+    patch "/expenses/#{expense.id}/hold"
+
+    assert expense.reload.held?
+    assert_equal 0, BalanceCalculator.new(@group.reload).total_spend(php).minor
+    get "/groups/#{@group.id}/expenses"
+    assert_includes response.body, expense.description
+    assert_includes response.body, "On hold"
+
+    patch "/expenses/#{expense.id}/release"
+
+    refute expense.reload.held?
+    assert_equal spend, BalanceCalculator.new(@group.reload).total_spend(php).minor
+  end
+
   test "deleting is refused - expenses are voided instead" do
     post_expense
     expense = Expense.last

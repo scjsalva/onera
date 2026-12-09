@@ -11,6 +11,10 @@
           %path{ "stroke-linecap" => "round", d: "M9 9l6 6m0-6l-6 6" }
         %span
           Voided#{@expense.void_reason.present? ? " — #{@expense.void_reason}" : ""}. Kept in the history, excluded from balances.
+    - elsif @expense.held?
+      .mb-3.flex.items-center.rounded-lg.bg-sand-100.px-3.py-2.text-sm.text-sand-600{ class: "gap-1.5" }
+        = icon_tag("pause", size: "icon-md shrink-0")
+        %span On hold. Nobody owes anything for it until it's released.
 
     %p.text-2xl.font-bold.text-ink-900.tnum= @expense.amount.format
     %h1.mt-1.text-lg.font-semibold.text-ink-900= @expense.description
@@ -27,7 +31,9 @@
       - else
         %span.pill.bg-ink-100.text-ink-500 Personal
       %span.pill.bg-ink-100.text-ink-600= relative_day(@expense.spent_on)
-      - if @expense.upcoming?
+      - if @expense.held?
+        %span.pill.bg-sand-100.text-sand-600 On hold
+      - elsif @expense.upcoming?
         %span.pill.bg-sand-100.text-sand-600 Upcoming
 
     - if @expense.converted?
@@ -102,6 +108,16 @@
             %p.text-xs.text-ink-500= "by #{revision.actor.name}"
           - if revision.changed_fields.any?
             %p.mt-1.text-xs.text-ink-500= "Changed: #{revision.changed_fields.keys.map(&:humanize).to_sentence.downcase}"
+
+  - if @expense.active? && !@expense.group&.archived?
+    - if @expense.held?
+      = button_to icon_label("play", "Release"), release_expense_path(@expense), method: :patch, class: "btn-primary w-full",
+                  form: { data: { confirm: "Release #{@expense.description}?", confirm_detail: "It starts counting towards everyone's balance.",
+                                  confirm_label: "Release", confirm_tone: "primary", confirm_icon: "play" } }
+    - else
+      = button_to icon_label("pause", "Hold"), hold_expense_path(@expense), method: :patch, class: "btn-secondary w-full",
+                  form: { data: { confirm: "Put #{@expense.description} on hold?", confirm_detail: "It stays listed, but stops counting towards anyone's balance until it's released.",
+                                  confirm_label: "Hold", confirm_tone: "primary", confirm_icon: "pause" } }
 
   .flex.gap-3
     - unless @expense.voided?

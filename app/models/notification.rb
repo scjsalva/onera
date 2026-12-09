@@ -2,7 +2,7 @@
 
 class Notification < ApplicationRecord
   KINDS = %w[
-    expense.added expense.edited expense.voided
+    expense.added expense.edited expense.voided expense.held expense.released
     settlement.received settlement.recorded
     group.added group.removed group.archived group.restored
     rates.locked
