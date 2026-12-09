@@ -105,7 +105,7 @@
 
   .flex.gap-3
     - unless @expense.voided?
-      = link_to "Edit", edit_expense_path(@expense), class: "btn-secondary flex-1"
+      = link_to icon_label("pencil", "Edit"), edit_expense_path(@expense), class: "btn-secondary flex-1"
       %void-expense-button{ "action" => void_expense_path(@expense), "description" => @expense.description }
     - else
-      = button_to "Restore", restore_expense_path(@expense), method: :patch, class: "btn-secondary w-full"
+      = button_to icon_label("undo", "Restore"), restore_expense_path(@expense), method: :patch, class: "btn-secondary w-full"

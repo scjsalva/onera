@@ -8,5 +8,5 @@
   %p.font-semibold.text-ink-900 Void this payment
   %p.mt-1.text-sm.text-ink-500
     Reverses its effect on balances. The record stays in the history.
-  = button_to "Void payment", void_payment_path(@settlement), method: :patch,
+  = button_to icon_label("ban", "Void payment"), void_payment_path(@settlement), method: :patch,
               class: "btn-danger mt-3 w-full", form: { data: { confirm: "Void this payment?", confirm_detail: "Balances go back to what they were before it. The record stays in the history.", confirm_label: "Void payment" } }

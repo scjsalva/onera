@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // Codes are readable exactly once, so copying and downloading them has to be
 // effortless at this moment - there is no second chance to come back for them.
@@ -47,9 +48,10 @@ function download() {
 
     <div class="mt-3 flex gap-2">
       <button type="button" class="btn-secondary flex-1" @click="copy">
+        <AppIcon :name="copied ? 'check' : 'copy'" />
         {{ copied ? 'Copied' : 'Copy all' }}
       </button>
-      <button type="button" class="btn-secondary flex-1" @click="download">Download</button>
+      <button type="button" class="btn-secondary flex-1" @click="download"><AppIcon name="download" />Download</button>
     </div>
   </div>
 </template>

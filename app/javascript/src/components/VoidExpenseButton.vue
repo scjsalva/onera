@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 
 // Voiding needs a moment's thought, so it asks - and explains that the record
@@ -16,7 +17,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
 
 <template>
   <div class="flex-1">
-    <button type="button" class="btn-danger w-full" @click="open = true">Void</button>
+    <button type="button" class="btn-danger w-full" @click="open = true"><AppIcon name="ban" />Void</button>
 
     <BottomSheet :open="open" title="Void this expense?" @close="open = false">
       <p class="text-sm text-ink-600">

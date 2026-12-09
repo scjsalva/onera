@@ -17,7 +17,7 @@
     %section.card.card-pad.text-center{ data: { reveal: true } }
       %p.font-medium.text-ink-800 Nothing to settle outside your groups.
 
-  = link_to "Record a payment", new_settlement_path, class: "btn-primary w-full"
+  = link_to icon_label("cash", "Record a payment"), new_settlement_path, class: "btn-primary w-full"
 
   - if mine.any?
     %section

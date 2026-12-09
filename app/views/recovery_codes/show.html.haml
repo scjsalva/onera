@@ -9,7 +9,7 @@
       %p.mt-1.text-sm.text-ink-600
         Codes are redeemed against your email address. Without one they can't be used, so there's
         nothing here to save yet.
-      = link_to "Add your email", edit_email_path, class: "btn-primary mt-3 w-full"
+      = link_to icon_label("mail", "Add your email"), edit_email_path, class: "btn-primary mt-3 w-full"
 
   - if @fresh.present?
     -# Shown exactly once. Only digests are stored, so this is the only
@@ -63,6 +63,6 @@
     -# time, and asking anyway trains people to dismiss the question.
     - replacing = current_user.recovery_codes_issued?
     - confirmation = replacing ? { confirm: "Replace your recovery codes?", confirm_detail: "The ones you have now stop working immediately. Save the new ones when they appear.", confirm_label: "Replace them" } : {}
-    = button_to (replacing ? "Replace my codes" : "Generate my codes"), recovery_codes_path,
+    = button_to icon_label("key", replacing ? "Replace my codes" : "Generate my codes"), recovery_codes_path,
                 method: :post, class: "btn-secondary mt-3 w-full",
                 disabled: current_user.email.blank?, form: { data: confirmation }

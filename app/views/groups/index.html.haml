@@ -16,7 +16,7 @@
   - elsif @archived.none?
     = render "shared/empty_state", title: "No groups yet",
              body: "A group is anything you split — a trip, a flat, a night out.",
-             action: link_to("Create your first group", new_group_path, class: "btn-primary")
+             action: link_to(icon_label("plus", "Create your first group"), new_group_path, class: "btn-primary")
 
   - if @archived.any?
     %section

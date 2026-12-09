@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // Adds a picture of a payment made outside the app. The picture is shrunk to
 // at most 1600px on its longest side and re-encoded as JPEG here, before it
@@ -59,6 +60,7 @@ async function upload(event) {
   <div class="mt-2">
     <label class="btn-secondary w-full cursor-pointer" :class="{ 'opacity-60': busy }">
       <input ref="input" type="file" accept="image/*" class="sr-only" :disabled="busy" @change="upload" />
+      <AppIcon name="camera" />
       {{ busy ? 'Adding…' : 'Add a picture' }}
     </label>
     <p v-if="error" class="mt-1 text-xs text-negative-600">{{ error }}</p>

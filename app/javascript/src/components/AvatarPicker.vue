@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // Each option previews the person's own avatar in that style, so the choice
 // is made by looking rather than by reading a name.
@@ -89,7 +90,7 @@ function chooseTone(value) {
     <form :action="shufflePath" method="post" class="mt-4">
       <input type="hidden" name="_method" value="patch" />
       <input type="hidden" name="authenticity_token" :value="token" />
-      <button type="submit" class="btn-secondary w-full">Shuffle this style</button>
+      <button type="submit" class="btn-secondary w-full"><AppIcon name="shuffle" />Shuffle this style</button>
     </form>
   </div>
 </template>

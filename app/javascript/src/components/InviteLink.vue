@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // The link is built from the current host, so it is already correct wherever
 // the app happens to be running - no configured base URL to forget.
@@ -46,6 +47,7 @@ async function share() {
 
     <div class="mt-2 flex items-center gap-2">
       <button type="button" class="btn-primary flex-1" @click="canShare ? share() : copy()">
+        <AppIcon :name="copied ? 'check' : canShare ? 'share' : 'copy'" />
         {{ copied ? 'Copied' : canShare ? 'Share link' : 'Copy link' }}
       </button>
 

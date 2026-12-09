@@ -24,7 +24,7 @@
       %p.font-medium.text-ink-800 You're all settled here.
       %p.text-sm.text-ink-500 Nothing outstanding between you and anyone in this group.
 
-  = link_to "Record a payment", new_group_settlement_path(@group), class: "btn-primary w-full"
+  = link_to icon_label("cash", "Record a payment"), new_group_settlement_path(@group), class: "btn-primary w-full"
 
   - if mine.any?
     %section

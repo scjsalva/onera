@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 // Draws the payment as a receipt image in the browser and hands it over:
 // through the share sheet where the device has one (so it can go straight to
@@ -149,6 +150,7 @@ async function download() {
 
 <template>
   <button type="button" class="btn-primary w-full" :disabled="busy" @click="download">
+    <AppIcon name="download" />
     {{ busy ? 'Preparing…' : 'Download receipt' }}
   </button>
 </template>
