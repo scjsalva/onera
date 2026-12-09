@@ -26,8 +26,8 @@
     = csrf_meta_tags
     = csp_meta_tag
     = vite_client_tag
-    = vite_stylesheet_tag "~/stylesheets/tailwind.css"
-    = vite_javascript_tag "application"
+    = vite_stylesheet_tag "~/stylesheets/tailwind.css", data: { turbo_track: "reload" }
+    = vite_javascript_tag "application", data: { turbo_track: "reload" }
   %body.h-full{ class: "bg-[#0b1020]" }
     #toast-stack.pointer-events-none.fixed.inset-x-0.top-3.flex.flex-col.items-center.gap-2.px-4{ class: "z-[60] md:top-5" }
     #vue.min-h-full{ "v-cloak" => true }
