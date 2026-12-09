@@ -119,10 +119,13 @@ class InstallmentPlanWriter < ExpenseWriter
     end
   end
 
+  # Months added to a held plan are held with the rest of it.
+  def hold_attributes = @expense&.held? ? { held_at: @expense.held_at, held_by: @expense.held_by } : super
+
   def write(plan, number, slice)
     installment = plan.expenses.find_by(installment_number: number) ||
                   (number == 1 && @expense && !@expense.installment? ? @expense : nil) ||
-                  Expense.new(group:, owner: personal? ? owner : nil, created_by: actor)
+                  Expense.new(group:, owner: personal? ? owner : nil, created_by: actor, **hold_attributes)
     before = installment.persisted? ? RevisionRecorder.snapshot_for(installment) : nil
     restoring = installment.voided?
 

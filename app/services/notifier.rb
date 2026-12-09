@@ -24,7 +24,7 @@ class Notifier
       Notifier.deliver(
         user:, actor:, group: expense.group, subject: expense,
         kind: "expense.added",
-        title: "#{actor&.name || 'Someone'} added #{expense.description}",
+        title: "#{actor&.name || 'Someone'} added #{expense.description}#{' on hold' if expense.held?}",
         body: summary_for(expense, user, share),
         url: Rails.application.routes.url_helpers.expense_path(expense),
         metadata: { amount_minor: expense.amount_minor, currency: expense.currency_code }

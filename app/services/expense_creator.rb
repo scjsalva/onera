@@ -7,7 +7,7 @@ class ExpenseCreator < ExpenseWriter
     validate_inputs!
     return failure(Expense.new) if errors.any?
 
-    expense = Expense.new(group:, owner: personal? ? owner : nil, created_by: actor)
+    expense = Expense.new(group:, owner: personal? ? owner : nil, created_by: actor, **hold_attributes)
     apply_attributes(expense)
     rebuild_children(expense)
 
