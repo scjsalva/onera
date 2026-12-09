@@ -23,4 +23,6 @@
     %p.text-xs.text-ink-500
       Paid out of the fund. A shared fee waits until you share fees out, then goes in proportion to what each
       person has spent from the fund.
-  = form.submit "Add fee", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("plus")
+    = "Add fee"

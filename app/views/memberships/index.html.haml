@@ -36,7 +36,9 @@
     - if @candidates.any?
       = form_with url: group_memberships_path(@group), method: :post do
         %member-selector{ people: vue_json(UserPresenter.collection(@candidates)), field: "user_ids[]" }
-        %button.btn-primary.mt-4.w-full{ type: "submit" } Add to group
+        %button.btn-primary.mt-4.w-full{ type: "submit" }
+          = icon_tag("user-plus")
+          Add to group
     - else
       %p.text-sm.text-ink-500
         Everyone you've added is already here. Connect with more people on

@@ -23,7 +23,9 @@
         Totals here are shown in this currency. Expenses keep whatever currency they were entered in,
         and any rate you have already locked stays locked.
 
-  = form.submit "Save changes", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = "Save changes"
 
 - unless @group.archived?
   .mt-8.card.card-pad{ data: { reveal: true } }

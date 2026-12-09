@@ -19,7 +19,9 @@
       %p.mt-1.text-xs.text-ink-500
         Used for your own totals and for personal expenses. Groups keep their own currency.
 
-  = form.submit "Save", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = "Save"
 
 .mt-6.card.card-pad{ data: { reveal: true } }
   %p.label Your avatar

@@ -32,4 +32,6 @@
     %p.text-xs.text-ink-500
       Nobody's balance changes. The rate this works out to is suggested when you settle up, instead of the
       reference rate, so the cost of the conversion is shared by whoever spends the cash.
-  = form.submit "Record withdrawal", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = "Record withdrawal"

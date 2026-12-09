@@ -40,4 +40,6 @@
       = form.label :note, "Note", class: "label"
       = form.text_area :note, rows: 2, class: "input", placeholder: "Optional"
 
-  = form.submit settlement.persisted? ? "Save payment" : "Record payment", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = (settlement.persisted? ? "Save payment" : "Record payment")

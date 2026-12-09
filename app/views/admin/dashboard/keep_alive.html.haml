@@ -50,7 +50,9 @@
           %div
             = form.label :ends_at, "Until", class: "label"
             = form.datetime_local_field :ends_at, class: "input", required: true
-        = form.submit "Add to schedule", class: "btn-secondary w-full"
+        = form.button type: "submit", class: "btn-secondary w-full" do
+          = icon_tag("plus")
+          = "Add to schedule"
 
   %section{ data: { reveal: true } }
     %h2.mb-2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Last 14 days
