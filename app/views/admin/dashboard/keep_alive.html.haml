@@ -25,8 +25,9 @@
 
   %section{ data: { reveal: true } }
     %h2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Schedule
-    %p.mb-2.px-1.text-xs.text-ink-500 Keep awake switches itself on between these times.
-    .card.overflow-hidden
+    %p.mb-2.px-1.text-xs.text-ink-500
+      = on ? "Not used while Keep awake is on. Switch it off and these take over." : "Keep awake switches itself on between these times."
+    %fieldset.card.overflow-hidden{ disabled: on, class: ("opacity-50" if on) }
       - if @windows.any?
         %ul.divide-y.divide-ink-100
           - @windows.each do |window|
