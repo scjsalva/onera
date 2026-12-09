@@ -54,7 +54,7 @@
               - if proof.uploaded_by_id == current_user.id
                 = button_to icon_tag("x"), payment_proof_path(proof), method: :delete,
                             class: "press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600", "aria-label": "Remove", title: "Remove",
-                            form: { data: { confirm: "Remove this picture?", confirm_label: "Remove" } }
+                            form: { data: { confirm: "Remove this picture?", confirm_icon: "trash", confirm_label: "Remove" } }
     - if @proofs.size < PaymentProof::PER_PAYMENT
       %proof-upload{ action: payment_proofs_path, "settlement-id" => s.id }
 

@@ -231,8 +231,8 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           <input type="hidden" name="authenticity_token" :value="token" />
           <input type="hidden" name="currency" :value="target" />
           <input v-for="(rate, code) in rates" :key="code" type="hidden" :name="`rates[${code}]`" :value="rate" />
-          <button type="button" class="sheet-action sheet-action-quiet" @click="confirming = false">Not yet</button>
-          <button type="submit" class="sheet-action sheet-action-primary">Lock rates</button>
+          <button type="button" class="sheet-action sheet-action-quiet" @click="confirming = false"><AppIcon name="x" />Not yet</button>
+          <button type="submit" class="sheet-action sheet-action-primary"><AppIcon name="lock" />Lock rates</button>
         </form>
       </template>
     </BottomSheet>

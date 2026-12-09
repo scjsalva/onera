@@ -1,5 +1,6 @@
 <script setup>
 import BottomSheet from './BottomSheet.vue';
+import AppIcon from './AppIcon.vue';
 import AvatarBubble from './AvatarBubble.vue';
 
 // Replaces the old "who's looking?" picker. You are one account now, so this
@@ -70,7 +71,7 @@ const links = [
       <form :action="signOutPath" method="post" class="sheet-actions">
         <input type="hidden" name="_method" value="delete" />
         <input type="hidden" name="authenticity_token" :value="token" />
-        <button type="submit" class="sheet-action sheet-action-warn">Sign out</button>
+        <button type="submit" class="sheet-action sheet-action-warn"><AppIcon name="logout" />Sign out</button>
       </form>
     </template>
   </BottomSheet>

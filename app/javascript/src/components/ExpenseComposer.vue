@@ -639,6 +639,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
 
       <div class="sheet-actions">
         <button v-if="step === 2" type="button" class="sheet-action sheet-action-quiet" @click="step = 1">
+          <AppIcon name="arrow-left" />
           Back
         </button>
 
@@ -649,6 +650,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
           :disabled="!canContinue"
           @click="step = 2"
         >
+          <AppIcon name="arrow-right" />
           Continue
         </button>
 
@@ -664,6 +666,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
               <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
             </svg>
+            <AppIcon v-else name="check" />
             {{ existing ? 'Save changes' : installments ? 'Add installments' : 'Add expense' }}
           </span>
         </button>

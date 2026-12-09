@@ -30,11 +30,11 @@
               = @user.revoked? ? "Let them sign in again." : "Signs them out everywhere and stops them signing in. Their name stays on everything, and you can undo it."
           = button_to (@user.revoked? ? icon_label("undo", "Restore") : icon_label("ban", "Revoke")), access_admin_user_path(@user), method: :patch,
             class: "#{@user.revoked? ? 'btn-secondary' : 'btn-danger'} btn-sm shrink-0",
-            form: { data: (@user.revoked? ? {} : { confirm: "Revoke #{@user.name}'s access?", confirm_detail: "They're signed out now and can't sign in until you restore it.", confirm_label: "Revoke" }) }
+            form: { data: (@user.revoked? ? {} : { confirm: "Revoke #{@user.name}'s access?", confirm_icon: "ban", confirm_detail: "They're signed out now and can't sign in until you restore it.", confirm_label: "Revoke" }) }
         .flex.items-center.gap-4.px-4.py-4
           .min-w-0.flex-1
             %p.font-medium.text-ink-900 Anonymize
             %p.text-xs.text-ink-500
               Replaces their name, username and email for good and shuts them out. Their expenses and payments stay, under "Removed person". This can't be undone.
           = button_to icon_label("eye-off", "Anonymize"), anonymize_admin_user_path(@user), class: "btn-danger btn-sm shrink-0",
-            form: { data: { confirm: "Anonymize #{@user.name}?", confirm_detail: "Their name, username and email are erased for good. Expenses and payments stay, under \"Removed person\".", confirm_label: "Anonymize" } }
+            form: { data: { confirm: "Anonymize #{@user.name}?", confirm_icon: "eye-off", confirm_detail: "Their name, username and email are erased for good. Expenses and payments stay, under \"Removed person\".", confirm_label: "Anonymize" } }
