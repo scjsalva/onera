@@ -46,11 +46,21 @@ class KeepAliveTest < ActiveSupport::TestCase
     assert_match "ReadTimeout", KeepAliveEvent.order(:id).last.detail
   end
 
-  test "records the boot, and starts nothing without a host to ping" do
+  test "records the boot, and starts nothing without a host to ping, saying so" do
     with_host(nil) do
       assert_difference -> { KeepAliveEvent.where(kind: "boot").count }, 1 do
         assert_nil KeepAlive.start
       end
+    end
+    assert_equal "no address to ping itself at", KeepAliveEvent.last.detail
+  end
+
+  test "pings Render's own hostname when APP_HOST isn't set" do
+    with_host(nil, render: "onera-abc.onrender.com") do
+      assert_equal "https://onera-abc.onrender.com/up", KeepAlive.url
+    end
+    with_host("onera.example", render: "onera-abc.onrender.com") do
+      assert_equal "https://onera.example/up", KeepAlive.url
     end
   end
 
@@ -66,11 +76,12 @@ class KeepAliveTest < ActiveSupport::TestCase
 
   private
 
-  def with_host(host)
-    previous = ENV["APP_HOST"]
+  def with_host(host, render: nil)
+    previous = ENV.values_at("APP_HOST", "RENDER_EXTERNAL_HOSTNAME")
     ENV["APP_HOST"] = host
+    ENV["RENDER_EXTERNAL_HOSTNAME"] = render
     yield
   ensure
-    ENV["APP_HOST"] = previous
+    ENV["APP_HOST"], ENV["RENDER_EXTERNAL_HOSTNAME"] = previous
   end
 end
