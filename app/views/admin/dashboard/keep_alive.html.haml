@@ -11,7 +11,7 @@
     .flex.items-center.gap-4
       .min-w-0.flex-1
         %h2.font-semibold.text-ink-900 Keep awake
-        %p.mt-0.5.text-sm.text-ink-500 Pings itself every #{KeepAlive.interval.in_minutes.to_i} minutes so Render doesn't put it to sleep.
+        %p.text-sm.text-ink-500{ class: "mt-0.5" } Pings itself every #{KeepAlive.interval.in_minutes.to_i} minutes so Render doesn't put it to sleep.
       = button_to admin_keep_alive_switch_path, method: :patch, role: "switch", "aria-checked": on.to_s, "aria-label": "Keep awake",
         class: "inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors #{on ? 'bg-brand-600' : 'bg-ink-300'}" do
         %span.h-6.w-6.rounded-full.bg-white.shadow.transition-transform{ class: ("translate-x-5" if on) }
@@ -57,7 +57,7 @@
     - if days.any?
       .card.divide-y.divide-ink-100.overflow-hidden
         - days.each do |day, rows|
-          .flex.items-center.justify-between.gap-3.px-4.py-2.5.text-sm
+          .flex.items-center.justify-between.gap-3.px-4.text-sm{ class: "py-2.5" }
             %span.text-ink-800= day.to_date.strftime("%a %-d %b")
             %span.flex.flex-wrap.justify-end.gap-x-3.text-xs.text-ink-500
               - %w[boot self_ping external].each do |kind|

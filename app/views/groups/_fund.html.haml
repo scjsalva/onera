@@ -4,7 +4,7 @@
     .flex.items-start.justify-between.gap-3
       .min-w-0
         %h2.font-semibold.text-ink-900= fund.name
-        %p.mt-0.5.text-xs.text-ink-500 Held by #{fund.holder.name}
+        %p.text-xs.text-ink-500{ class: "mt-0.5" } Held by #{fund.holder.name}
       = link_to "Edit", edit_group_fund_path(group), class: "shrink-0 text-xs font-medium text-brand-600"
     - left = fund.cash_left(calculator)
     %p.mt-3.text-xl.font-bold.text-ink-900.tnum
