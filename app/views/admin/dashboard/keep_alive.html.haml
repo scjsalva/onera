@@ -13,8 +13,8 @@
         %h2.font-semibold.text-ink-900 Keep awake
         %p.mt-0.5.text-sm.text-ink-500 Pings itself every #{KeepAlive.interval.in_minutes.to_i} minutes so Render doesn't put it to sleep.
       = button_to admin_keep_alive_switch_path, method: :patch, role: "switch", "aria-checked": on.to_s, "aria-label": "Keep awake",
-        class: "relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors #{on ? 'bg-brand-600' : 'bg-ink-300'}" do
-        %span.absolute.left-0.5.top-0.5.h-6.w-6.rounded-full.bg-white.shadow.transition-transform{ class: ("translate-x-5" if on) }
+        class: "inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors #{on ? 'bg-brand-600' : 'bg-ink-300'}" do
+        %span.h-6.w-6.rounded-full.bg-white.shadow.transition-transform{ class: ("translate-x-5" if on) }
     %p.mt-3.border-t.border-ink-100.pt-3.text-xs.text-ink-500
       - if on
         On until you switch it off.
