@@ -88,6 +88,7 @@ class UserTest < ActiveSupport::TestCase
 
     assert user.archived?
     refute_equal "gone@example.com", user.email
+    refute_equal "gone", user.username
     assert_nil user.date_of_birth
     assert_empty user.recovery_codes
   end

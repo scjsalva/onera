@@ -111,12 +111,22 @@ class User < ApplicationRecord
 
   def archived? = archived_at.present?
 
-  # Devise checks this before signing anyone in. A closed account keeps its
-  # row for the sake of the expenses that reference it, but can never be
-  # used again.
-  def active_for_authentication? = super && !archived?
+  # Shut out by the admin, but still themselves on every record, and can be
+  # let back in.
+  def revoked? = revoked_at.present?
 
-  def inactive_message = archived? ? :account_closed : super
+  # Devise checks this before signing anyone in, and on every request after,
+  # so a revoked person is signed out wherever they are. A closed account
+  # keeps its row for the sake of the expenses that reference it, but can
+  # never be used again.
+  def active_for_authentication? = super && !archived? && !revoked?
+
+  def inactive_message
+    if archived? then :account_closed
+    elsif revoked? then :access_revoked
+    else super
+    end
+  end
 
   def unused_recovery_codes = recovery_codes.unused.count
   def recovery_codes_issued? = recovery_codes.exists?

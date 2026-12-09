@@ -104,6 +104,12 @@ Rails.application.routes.draw do
     patch "keep-alive/switch", to: "keep_alive_windows#switch", as: :keep_alive_switch
     resources :keep_alive_windows, path: "keep-alive/windows", only: %i[create destroy]
     post "exchange-rates/refresh", to: "exchange_rates#refresh", as: :refresh_exchange_rates
+    resources :users, only: :show do
+      member do
+        patch :access
+        post :anonymize
+      end
+    end
   end
 
   get "up", to: "health#show", as: :rails_health_check
