@@ -30,7 +30,9 @@
         = form.check_box :remember_me, { checked: true, class: "h-4 w-4 rounded border-white/30 bg-white/10 text-brand-500 focus:ring-brand-500" }
         Stay signed in for six months
 
-      = form.submit "Sign in", class: "btn-primary w-full"
+      = form.button type: "submit", class: "btn-primary w-full" do
+        = icon_tag("arrow-right")
+        = "Sign in"
 
     - if @bootstrap
       %p.mt-6.text-center.text-sm{ class: "text-white/60" }

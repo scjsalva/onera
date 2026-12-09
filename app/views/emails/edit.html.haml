@@ -30,8 +30,12 @@
           = f.email_field :email, autofocus: true, autocomplete: "email", class: "input",
                           placeholder: "you@example.com"
       .flex.gap-3
-        = form.submit "Save email", class: "btn-primary flex-1"
-        = form.submit "Not now", name: "skip", value: "Not now", class: "btn-secondary flex-1"
+        = form.button type: "submit", class: "btn-primary flex-1" do
+          = icon_tag("check")
+          = "Save email"
+        = form.button type: "submit", name: "skip", value: "Not now", class: "btn-secondary flex-1" do
+          = icon_tag("x")
+          = "Not now"
 
   %p.text-center.text-xs.text-ink-500
     Skipping is fine — you'll be asked again next time you sign in.

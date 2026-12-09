@@ -25,4 +25,6 @@
       = succeed "." do
         = link_to "People", people_path, class: "font-medium text-brand-600"
 
-  = form.submit "Create group", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("plus")
+    = "Create group"

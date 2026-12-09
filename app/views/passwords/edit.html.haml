@@ -15,4 +15,6 @@
       = form.label :password_confirmation, "Confirm new password", class: "label"
       = form.password_field :password_confirmation, autocomplete: "new-password", class: "input"
 
-  = form.submit "Change password", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = "Change password"

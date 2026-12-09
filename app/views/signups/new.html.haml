@@ -48,7 +48,9 @@
         = form.password_field :password_confirmation, autocomplete: "new-password",
                               class: "input border-white/15 bg-white/10 text-white placeholder:text-white/40"
 
-      = form.submit "Create account", class: "btn-primary w-full"
+      = form.button type: "submit", class: "btn-primary w-full" do
+        = icon_tag("arrow-right")
+        = "Create account"
 
     = link_to "Already have an account? Sign in", new_user_session_path,
               class: "mt-6 block text-center text-sm font-medium text-white/70 transition hover:text-white"

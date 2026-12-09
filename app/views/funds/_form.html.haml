@@ -9,4 +9,6 @@
       %p.mt-1.text-xs.text-ink-500
         Everyone pays into the fund and the group spends from it. Each person gets back what they put in
         minus what they spent.
-  = form.submit fund.persisted? ? "Save changes" : "Set up the fund", class: "btn-primary w-full"
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = (fund.persisted? ? "Save changes" : "Set up the fund")
