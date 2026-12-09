@@ -49,6 +49,9 @@ class AdminTest < ActionDispatch::IntegrationTest
 
     patch admin_keep_alive_switch_path
     assert KeepAlive.on?
+    follow_redirect!
+    assert_match "Not used while Keep awake is on", response.body
+    assert_select "fieldset[disabled]"
     patch admin_keep_alive_switch_path
     refute KeepAlive.on?
 
