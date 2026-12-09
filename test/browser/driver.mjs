@@ -194,7 +194,7 @@ export class Browser {
       const wanted = ${JSON.stringify(label)};
       const nodes = [...document.querySelectorAll(${JSON.stringify(selector)})];
       const match = nodes.find((el) => {
-        const t = (el.innerText || el.value || '').trim().toLowerCase();
+        const t = (el.innerText.trim() || el.value || el.getAttribute('aria-label') || '').trim().toLowerCase();
         const w = wanted.toLowerCase();
         const hit = ${exact} ? t === w : t.includes(w);
         return hit && el.offsetParent !== null;

@@ -12,7 +12,7 @@
   = render "shared/timeline", timeline: @timeline
 - elsif @filter.any?
   = render "shared/empty_state", title: "Nothing here", body: "No expenses match these filters.",
-                                 action: link_to("Clear filters", expenses_for_group_path(@group), class: "btn-secondary btn-sm")
+                                 action: link_to(icon_tag("filter-off"), expenses_for_group_path(@group), class: "btn-secondary btn-sm", "aria-label": "Clear filters", title: "Clear filters")
 - else
   = render "shared/empty_state", title: "Nothing in #{@group.name} yet",
                                  body: "The first expense anyone adds shows up here."

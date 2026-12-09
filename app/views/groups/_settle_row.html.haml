@@ -16,6 +16,6 @@
         = "owes you"
   %span.shrink-0.font-semibold.tnum{ class: direction == :you_owe ? "text-negative-600" : "text-positive-600" }
     = debt.amount.format
-  = link_to action, new_payment_path(group, payer_id: payer.id, recipient_id: recipient.id,
+  = link_to icon_label("cash", action), new_payment_path(group, payer_id: payer.id, recipient_id: recipient.id,
                                          amount: debt.amount.to_input, currency_code: debt.currency.code),
             class: "btn-secondary btn-sm shrink-0"

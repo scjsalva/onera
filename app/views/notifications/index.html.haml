@@ -7,7 +7,8 @@
     - if unread.positive?
       .flex.items-center.justify-between
         %p.text-sm.text-ink-500= "#{unread} unread"
-        = button_to "Mark all read", read_all_notifications_path, method: :patch, class: "btn-secondary btn-sm"
+        = button_to icon_tag("check-double"), read_all_notifications_path, method: :patch, class: "btn-secondary btn-sm",
+                                                                     "aria-label": "Mark all read", title: "Mark all read"
 
     %ul.card.divide-y.divide-ink-200.overflow-hidden{ data: { reveal_group: true } }
       - @notifications.each do |notification|

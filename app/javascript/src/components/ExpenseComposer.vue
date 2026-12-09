@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import AppIcon from './AppIcon.vue';
 import BottomSheet from './BottomSheet.vue';
 import MoneyField from './MoneyField.vue';
 import SegmentedControl from './SegmentedControl.vue';
@@ -460,7 +461,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   <option v-for="n in Number(form.terms)" :key="n" :value="n">Month {{ n }}</option>
                 </select>
                 <input v-model="fee.label" placeholder="What for" aria-label="What the fee is for" maxlength="60" class="input min-w-0 flex-1" />
-                <button type="button" class="shrink-0 text-xs font-semibold text-negative-600" @click="removeFee(index)">Remove</button>
+                <button type="button" class="press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600" aria-label="Remove" title="Remove" @click="removeFee(index)"><AppIcon name="x" /></button>
               </div>
               <button type="button" class="text-xs font-semibold text-brand-600" @click="addFee">+ Add a fee or charge</button>
               <p v-if="form.fees.length" class="text-xs text-ink-500">
@@ -488,7 +489,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   maxlength="60"
                   class="input min-w-0 flex-1"
                 />
-                <button type="button" class="shrink-0 text-xs font-semibold text-negative-600" @click="removeCharge(index)">Remove</button>
+                <button type="button" class="press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-negative-50 hover:text-negative-600" aria-label="Remove" title="Remove" @click="removeCharge(index)"><AppIcon name="x" /></button>
               </div>
               <select v-if="!solo" v-model="fee.user_id" aria-label="Who pays the fee" class="input">
                 <option :value="null">Shared like the bill</option>

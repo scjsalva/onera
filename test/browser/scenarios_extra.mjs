@@ -314,7 +314,7 @@ export default function register({ scenario, check, signIn, signOut, BASE, sleep
     await signIn(b, 'cnasayao');
     await b.goto(`${BASE}/people`);
     await b.fill('#login', 'ljvalencia');
-    await b.clickText('Add', { selector: 'input[type=submit]' });
+    await b.clickText('Add', { selector: 'button[type=submit]', exact: true });
     await b.waitForLoad();
     await sleep(600);
     check(await b.has('Request sent'), `expected a sent request, saw ${(await b.text()).slice(0, 160)}`);
@@ -333,7 +333,7 @@ export default function register({ scenario, check, signIn, signOut, BASE, sleep
     await signIn(b, 'scjsalva');
     await b.goto(`${BASE}/people`);
     await b.fill('#login', 'definitelynobody');
-    await b.clickText('Add', { selector: 'input[type=submit]' });
+    await b.clickText('Add', { selector: 'button[type=submit]', exact: true });
     await b.waitForLoad();
     await sleep(500);
     check(await b.has('No account matches'), 'should say nobody matches');
@@ -343,7 +343,7 @@ export default function register({ scenario, check, signIn, signOut, BASE, sleep
     await signIn(b, 'scjsalva');
     await b.goto(`${BASE}/people`);
     await b.fill('#login', 'scjsalva');
-    await b.clickText('Add', { selector: 'input[type=submit]' });
+    await b.clickText('Add', { selector: 'button[type=submit]', exact: true });
     await b.waitForLoad();
     await sleep(500);
     check(await b.has("That's you"), 'should say so plainly');
