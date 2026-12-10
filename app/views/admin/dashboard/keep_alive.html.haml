@@ -19,14 +19,14 @@
       - if on
         On until you switch it off.
       - elsif current
-        On from the schedule until #{keep_alive_moment(current.ends_at)}.
+        On from the schedule until #{keep_alive_clock(current.closes_at)} today.
       - else
-        Off. It sleeps after 15 quiet minutes, and GitHub wakes it at 6:30 every morning.
+        Off. It sleeps after 15 quiet minutes, and GitHub wakes it between 6:30 and 8:00 every morning.
 
   %section{ data: { reveal: true } }
     %h2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Schedule
     %p.mb-2.px-1.text-xs.text-ink-500
-      = on ? "Not used while Keep awake is on. Switch it off and these take over." : "Keep awake switches itself on between these times."
+      = on ? "Not used while Keep awake is on. Switch it off and these take over." : "Keep awake switches itself on during these hours on these days. Hours start at 7:00 AM or later, after GitHub's morning wake."
     %fieldset.card.overflow-hidden{ disabled: on, class: ("opacity-50" if on) }
       - if @windows.any?
         %ul.divide-y.divide-ink-100
@@ -34,8 +34,9 @@
             %li.flex.items-center.gap-3.py-3.pl-4.pr-2
               .min-w-0.flex-1
                 %p.text-sm.font-medium.text-ink-900= keep_alive_span(window)
+                - opening = window.next_opening
                 %p.text-xs{ class: window.current? ? "font-medium text-brand-600" : "text-ink-500" }
-                  = window.current? ? "On now" : "In #{distance_of_time_in_words(Time.current, window.starts_at)}"
+                  = if window.current? then "On now" elsif opening then "Next on in #{distance_of_time_in_words(Time.current, opening)}" else "Finished" end
               = button_to admin_keep_alive_window_path(window), method: :delete, "aria-label": "Remove",
                 class: "press grid h-9 w-9 place-items-center rounded-full text-ink-400 hover:bg-ink-100 hover:text-negative-600" do
                 %svg.icon-md{ fill: "none", stroke: "currentColor", "stroke-width" => "2", viewBox: "0 0 24 24" }
@@ -43,13 +44,19 @@
       - else
         %p.px-4.py-3.text-sm.text-ink-500 Nothing coming up.
       = form_with model: KeepAliveWindow.new, url: admin_keep_alive_windows_path, class: "hairline-t space-y-3 p-4" do |form|
-        .grid.gap-3.sm:grid-cols-2
+        .grid.grid-cols-2.gap-3
           %div
-            = form.label :starts_at, "From", class: "label"
-            = form.datetime_local_field :starts_at, class: "input", required: true
+            = form.label :starts_on, "From", class: "label"
+            = form.date_field :starts_on, class: "input", required: true
           %div
-            = form.label :ends_at, "Until", class: "label"
-            = form.datetime_local_field :ends_at, class: "input", required: true
+            = form.label :ends_on, "Until", class: "label"
+            = form.date_field :ends_on, class: "input", required: true
+          %div
+            = form.label :opens_at, "On at", class: "label"
+            = form.time_field :opens_at, value: "08:00", min: KeepAliveWindow::EARLIEST, class: "input", required: true
+          %div
+            = form.label :closes_at, "Off at", class: "label"
+            = form.time_field :closes_at, value: "23:00", class: "input", required: true
         = form.button type: "submit", class: "btn-secondary w-full" do
           = icon_tag("plus")
           = "Add to schedule"

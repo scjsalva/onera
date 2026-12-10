@@ -2,8 +2,8 @@
 - content_for :heading, "Admin"
 - content_for :back_path, profile_path
 - current = KeepAliveWindow.upcoming.find(&:current?)
-- upcoming = KeepAliveWindow.upcoming.first
-- awake = if KeepAlive.on? then "On" elsif current then "Scheduled" elsif upcoming then "Off · next #{upcoming.starts_at.strftime('%-d %b')}" else "Off" end
+- upcoming = KeepAliveWindow.upcoming.filter_map(&:next_opening).min
+- awake = if KeepAlive.on? then "On" elsif current then "Scheduled" elsif upcoming then "Off · next #{upcoming.strftime('%-d %b')}" else "Off" end
 - limit = 512.megabytes
 - used = 100.0 * @database_bytes / limit
 

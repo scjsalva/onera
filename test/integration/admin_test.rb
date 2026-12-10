@@ -36,16 +36,16 @@ class AdminTest < ActionDispatch::IntegrationTest
   test "the admin schedules, removes and switches keep-awake" do
     sign_in_as @admin
 
-    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_at: "2026-12-10T08:00", ends_at: "2026-12-10T23:00" } }
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-20", ends_on: "2027-01-10", opens_at: "08:00", closes_at: "23:00" } }
     assert_redirected_to admin_keep_alive_path
     window = KeepAliveWindow.sole
-    assert_equal Time.zone.parse("2026-12-10 08:00"), window.starts_at
+    assert_equal [ Date.new(2026, 12, 20), "08:00" ], [ window.starts_on, window.opens_at ]
     follow_redirect!
-    assert_match "Thu 10 Dec, 8:00 AM – 11:00 PM", response.body
+    assert_match "Sun 20 Dec – Sun 10 Jan · 8:00 AM – 11:00 PM", response.body
 
-    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_at: "2026-12-10T23:00", ends_at: "2026-12-10T08:00" } }
+    post admin_keep_alive_windows_path, params: { keep_alive_window: { starts_on: "2026-12-20", ends_on: "2026-12-20", opens_at: "06:00", closes_at: "23:00" } }
     assert_equal 1, KeepAliveWindow.count
-    assert_equal "Ends at must be after the start", flash[:alert]
+    assert_equal "Opens at can't be before 7:00 AM, when GitHub wakes the app", flash[:alert]
 
     patch admin_keep_alive_switch_path
     assert KeepAlive.on?
