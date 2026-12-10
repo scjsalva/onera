@@ -26,7 +26,7 @@
   %section{ data: { reveal: true } }
     %h2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Schedule
     %p.mb-2.px-1.text-xs.text-ink-500
-      = on ? "Not used while Keep awake is on. Switch it off and these take over." : "Keep awake switches itself on during these hours on these days. Hours start at 7:00 AM or later, after GitHub's morning wake."
+      = on ? "Not used while Keep awake is on. Switch it off and these take over." : "Keep awake switches itself on during these hours on these days. Hours start at 7:00 AM or later. GitHub's last morning wake is at 8:00 AM, so if hours start later, or it's asleep during them, open the app yourself to wake it."
     %fieldset.card.overflow-hidden{ disabled: on, class: ("opacity-50" if on) }
       - if @windows.any?
         %ul.divide-y.divide-ink-100
