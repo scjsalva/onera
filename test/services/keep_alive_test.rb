@@ -5,13 +5,17 @@ require "test_helper"
 class KeepAliveTest < ActiveSupport::TestCase
   def manila(text) = ActiveSupport::TimeZone["Asia/Manila"].parse(text)
 
-  test "is active inside a window, start included and end not" do
-    KeepAliveWindow.create!(starts_at: manila("2026-12-22 07:00"), ends_at: manila("2027-01-10 23:00"))
+  def window(**attributes) = KeepAliveWindow.create!(starts_on: "2026-12-20", ends_on: "2027-01-10", opens_at: "08:00", closes_at: "23:00", **attributes)
 
-    assert KeepAlive.active?(manila("2026-12-22 07:00"))
-    assert KeepAlive.active?(manila("2026-12-31 03:00"))
-    refute KeepAlive.active?(manila("2026-12-22 06:59"))
-    refute KeepAlive.active?(manila("2027-01-10 23:00"))
+  test "is active during the hours on the days of a window, opening included and closing not" do
+    window
+
+    assert KeepAlive.active?(manila("2026-12-20 08:00"))
+    assert KeepAlive.active?(manila("2027-01-10 22:59"))
+    refute KeepAlive.active?(manila("2026-12-22 02:00"))
+    refute KeepAlive.active?(manila("2026-12-22 23:00"))
+    refute KeepAlive.active?(manila("2026-12-19 12:00"))
+    refute KeepAlive.active?(manila("2027-01-11 12:00"))
   end
 
   test "is active any time while switched on, until switched off" do
@@ -24,15 +28,25 @@ class KeepAliveTest < ActiveSupport::TestCase
     refute KeepAlive.active?(at)
   end
 
-  test "a window has to end after it starts, and only unfinished ones are upcoming" do
-    window = KeepAliveWindow.new(starts_at: manila("2026-12-10 23:00"), ends_at: manila("2026-12-10 08:00"))
-    refute window.valid?
-    assert window.errors.added?(:ends_at, "must be after the start")
+  test "a window opens at 7:00 or later, closes after it opens, and doesn't end before it starts" do
+    early = KeepAliveWindow.new(starts_on: "2026-12-10", ends_on: "2026-12-09", opens_at: "06:45", closes_at: "06:00")
+    refute early.valid?
+    assert early.errors.added?(:opens_at, "can't be before 7:00 AM, when GitHub wakes the app")
+    assert early.errors.added?(:closes_at, "must be after the opening time")
+    assert early.errors.added?(:ends_on, "can't be before the first day")
+    refute KeepAliveWindow.new(starts_on: "2026-12-10", ends_on: "2026-12-10", opens_at: "8am", closes_at: "23:00").valid?
+  end
 
-    done = KeepAliveWindow.create!(starts_at: manila("2026-12-01 08:00"), ends_at: manila("2026-12-01 23:00"))
-    later = KeepAliveWindow.create!(starts_at: manila("2026-12-22 07:00"), ends_at: manila("2027-01-10 23:00"))
-    assert_equal [ later ], KeepAliveWindow.upcoming(manila("2026-12-09 12:00")).to_a
-    refute_includes KeepAliveWindow.upcoming(manila("2026-12-09 12:00")), done
+  test "knows when it next opens, and only unfinished ones are upcoming" do
+    done = window(starts_on: "2026-12-01", ends_on: "2026-12-01")
+    later = window
+
+    assert_equal [ later ], KeepAliveWindow.upcoming(Date.new(2026, 12, 9)).to_a
+    assert_equal manila("2026-12-20 08:00"), later.next_opening(manila("2026-12-09 12:00"))
+    assert_equal manila("2026-12-23 08:00"), later.next_opening(manila("2026-12-22 09:00"))
+    assert_equal manila("2026-12-22 08:00"), later.next_opening(manila("2026-12-22 02:00"))
+    assert_nil later.next_opening(manila("2027-01-10 09:00"))
+    assert_nil done.next_opening(manila("2026-12-09 12:00"))
   end
 
   test "records each ping, failed ones included" do

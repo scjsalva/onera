@@ -6,7 +6,7 @@ module Admin
     include AdminOnly
 
     def create
-      window = KeepAliveWindow.new(params.expect(keep_alive_window: %i[starts_at ends_at]))
+      window = KeepAliveWindow.new(params.expect(keep_alive_window: %i[starts_on ends_on opens_at closes_at]))
       if window.save
         redirect_to admin_keep_alive_path, notice: "Added to the schedule."
       else
