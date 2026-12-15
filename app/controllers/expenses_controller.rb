@@ -53,6 +53,7 @@ class ExpensesController < ApplicationController
     result = writer.call(**writer_args, actor: current_user, params: expense_params)
 
     if result.success?
+      BudgetTagger.call(expense: result.expense, user: current_user, budget_ids: params.dig(:expense, :budget_ids)) if params.dig(:expense, :budget_ids)
       redirect_to destination_for(result.expense), notice: "#{result.expense.description} added."
     else
       redirect_back fallback_location: root_path, alert: result.errors.to_sentence
