@@ -24,6 +24,7 @@ class Expense < ApplicationRecord
   has_many :payers, through: :expense_payers, source: :user
   has_many :participants, through: :expense_participants, source: :user
   has_many :revisions, as: :revisable, dependent: :destroy
+  has_many :budget_tags, dependent: :destroy
 
   accepts_nested_attributes_for :expense_payers, :expense_participants, allow_destroy: true
 

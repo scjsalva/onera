@@ -18,6 +18,7 @@ class Group < ApplicationRecord
   # rather than on anything the person could see or fix.
   has_many :invitations, dependent: :destroy
   has_many :notifications, dependent: :nullify
+  has_one :budget, dependent: :destroy
 
   normalizes :name, with: ->(name) { name.strip }
 
