@@ -12,23 +12,7 @@
       %div
         = form.label :currency_code, "Currency", class: "label"
         = form.select :currency_code, currency_options, {}, class: "input"
-  .card.card-pad.space-y-4{ data: { reveal: true } }
-    .grid.grid-cols-2.gap-3
-      %div
-        = form.label :starts_on, "Starts", class: "label"
-        = form.date_field :starts_on, class: "input", required: true
-      %div
-        = form.label :ends_on, "Ends (optional)", class: "label"
-        = form.date_field :ends_on, class: "input"
-    .grid.grid-cols-3.gap-3
-      .col-span-2
-        = form.label :repeat_unit, "Repeats", class: "label"
-        = form.select :repeat_unit, BudgetsHelper::REPEAT_OPTIONS, {}, class: "input"
-      %div
-        = form.label :repeat_every, "Every", class: "label"
-        = form.number_field :repeat_every, class: "input tnum", min: 1, max: 365
-    %p.text-xs.text-ink-500
-      A repeating budget starts again from zero every period, counted from its first day. Only your own share of an expense counts.
+  = render "budgets/schedule_fields", form:
   = form.button type: "submit", class: "btn-primary w-full" do
     = icon_tag("check")
     = budget.persisted? ? "Save changes" : "Create budget"

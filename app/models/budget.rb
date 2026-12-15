@@ -38,6 +38,10 @@ class Budget < ApplicationRecord
     period_start(count)..[ period_start(count + 1) - 1, ends_on ].compact.min
   end
 
+  # Today, or the budget's first or last day when today is outside it, so a
+  # finished budget still shows how it ended.
+  def nearest_day(today = Date.current) = [ [ today, starts_on ].max, ends_on ].compact.min
+
   def member_for(user) = budget_members.find_by(user:)
 
   private

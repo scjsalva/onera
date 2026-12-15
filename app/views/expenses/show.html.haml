@@ -96,6 +96,17 @@
               %span.pill.bg-sand-100.text-sand-600 Upcoming
             %span.text-sm.font-semibold.text-ink-900.tnum= installment.amount.format
 
+  - if (group_budget = @expense.group&.budget) && @expense.active?
+    %section{ data: { reveal: true } }
+      .card.flex.items-center.gap-3.px-4.py-3
+        %span.min-w-0.flex-1
+          %span.block.font-medium.text-ink-900= group_budget.name
+          %span.block.text-xs.text-ink-500= @expense.budget_excluded? ? "Left out: it doesn't count for anyone." : "Counts towards everyone's share."
+        - unless @expense.group.archived?
+          = button_to budget_exclusion_expense_path(@expense), method: :patch, class: "btn-secondary shrink-0" do
+            = icon_tag(@expense.budget_excluded? ? "undo" : "x")
+            = @expense.budget_excluded? ? "Count it" : "Leave out"
+
   - if @budget_spends.any? && @expense.active? && @expense.expense_splits.any? { it.user_id == current_user.id }
     %section{ data: { reveal: true } }
       %h2.mb-2.text-sm.font-semibold.text-ink-900 Your budgets

@@ -1,0 +1,8 @@
+- page_title "Edit budget · #{@group.name}"
+- content_for :heading, "Edit budget"
+- content_for :back_path, group_budget_path(@group)
+
+.space-y-5
+  = render "group_budgets/form", budget: @budget
+  = button_to icon_label("trash", "Delete budget"), group_budget_path(@group), method: :delete, class: "btn-danger w-full",
+              form: { data: { confirm: "Delete the budget?", confirm_icon: "trash", confirm_detail: "Everyone's amounts go with it. The expenses stay as they are.", confirm_label: "Delete" } }

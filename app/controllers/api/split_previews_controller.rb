@@ -96,16 +96,17 @@ module Api
       return [] if preview_params[:budgets].blank?
 
       on = Date.parse(preview_params[:spent_on].to_s) rescue Date.current
-      current_user.budgets.includes(:currency).order(:name).filter_map do |budget|
+      group_budget = current_user.groups.find_by(id: preview_params[:group_id])&.budget
+      [ group_budget, *current_user.budgets.includes(:currency).order(:name) ].compact.filter_map do |budget|
         standing = BudgetSpend.new(budget, on:).standing_for(current_user)
         next if standing.nil? || budget.period_for(on).nil?
 
         share = CurrencyConverter.call(amount_minor: share_minor, from: currency, to: budget.currency).amount_minor
         after = standing.left.minor - share
-        { id: budget.id, name: budget.name, left: money_json(standing.left),
+        { id: budget.id, name: budget.name, group: !budget.personal?, left: money_json(standing.left),
           after: money_json(MoneyAmount.new(after, budget.currency)), over: after.negative? }
       rescue ArgumentError
-        { id: budget.id, name: budget.name, left: money_json(standing.left), after: nil, over: false }
+        { id: budget.id, name: budget.name, group: !budget.personal?, left: money_json(standing.left), after: nil, over: false }
       end
     end
 

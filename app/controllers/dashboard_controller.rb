@@ -8,7 +8,7 @@ class DashboardController < ApplicationController
     @recent_expenses = @dashboard.recent_expenses(filter: @filter)
     @recent_settlements = @dashboard.recent_settlements
     @counterparties = @dashboard.counterparties
-    @budget_spends = current_user.budgets.includes(:currency).order(:name).map { BudgetSpend.new(it) }.select(&:period)
+    @budget_spends = current_user.budgets.includes(:currency).order(:name).select { it.period_for(Date.current) }.map { BudgetSpend.new(it) }
     @spend_by_category = @dashboard.spend_by_category(filter: @filter).first(6)
     @spend_by_month = @dashboard.spend_by_month
   end

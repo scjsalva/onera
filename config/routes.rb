@@ -51,6 +51,7 @@ Rails.application.routes.draw do
       patch :hold
       patch :release
       patch :budgets
+      patch :budget_exclusion
     end
   end
 
@@ -72,6 +73,9 @@ Rails.application.routes.draw do
   resources :groups do
     resources :memberships, only: %i[index create destroy]
     resource :fund, only: %i[new create edit update]
+    resource :budget, only: %i[show new create edit update destroy], controller: "group_budgets" do
+      patch :amount
+    end
     resources :withdrawals, only: %i[new create destroy]
     resources :fund_fees, only: %i[new create destroy] do
       collection { post :share_out }
