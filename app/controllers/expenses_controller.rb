@@ -3,7 +3,7 @@
 # Handles group expenses and personal ones through the same path. A blank
 # expense[group_id] means the expense belongs to the person, not a group.
 class ExpensesController < ApplicationController
-  before_action :load_expense, only: %i[show edit update void restore hold release budgets destroy]
+  before_action :load_expense, only: %i[show edit update void restore hold release budgets budget_exclusion destroy]
 
   def index
     @filter = expense_filter
@@ -29,6 +29,16 @@ class ExpensesController < ApplicationController
     @budget_spends = current_user.budgets.includes(:currency).order(:name)
                                  .select { @tagged_budget_ids.include?(it.id) || it.period_for(@expense.spent_on) }
                                  .map { BudgetSpend.new(it, on: @expense.spent_on) }
+  end
+
+  # Leaves an expense out of its group's budget, or counts it again. A plan
+  # goes as a whole.
+  def budget_exclusion
+    return redirect_to(expense_path(@expense)) if @expense.group.nil? || @expense.group.archived?
+
+    excluded = !@expense.budget_excluded?
+    (@expense.installment_plan&.expenses || [ @expense ]).each { it.update!(budget_excluded: excluded) }
+    redirect_to expense_path(@expense), notice: excluded ? "Left out of the budget." : "Counted in the budget again."
   end
 
   def budgets

@@ -72,4 +72,17 @@ class BudgetSpendTest < ActiveSupport::TestCase
     refute BudgetTag.new(budget:, expense: personal("100"), user: stranger).valid?
     refute budget.budget_members.build(user: stranger, limit_minor: 100).valid?
   end
+
+  test "adds up everyone's shares by category and by day, and knows how far through the period it is" do
+    budget = Budget.create!(name: "Trip", group: @group, currency_code: "PHP", starts_on: Date.current - 1, ends_on: Date.current + 2)
+    budget.budget_members.create!(user: @john, limit_minor: 300_000)
+    budget.budget_members.create!(user: @alice, limit_minor: 300_000)
+    split("1000", category_id: Category.first.id)
+    split("300", spent_on: Date.current - 1)
+
+    spend = BudgetSpend.new(budget)
+    assert_equal [ Category.first.name, 100_000 ], spend.by_category.first
+    assert_equal [ [ Date.current - 1, 30_000 ], [ Date.current, 100_000 ] ], spend.by_day
+    assert_equal 0.5, spend.elapsed_ratio
+  end
 end

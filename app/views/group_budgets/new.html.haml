@@ -1,0 +1,5 @@
+- page_title "Budget · #{@group.name}"
+- content_for :heading, "Set up a budget"
+- content_for :back_path, group_path(@group)
+
+= render "group_budgets/form", budget: @budget

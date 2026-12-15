@@ -1,0 +1,21 @@
+- budget = group.budget
+- if budget
+  - spend = BudgetSpend.new(budget)
+  - mine = spend.standing_for(current_user)
+  = link_to group_budget_path(group), class: "press card card-pad block transition hover:bg-ink-200/40", data: { reveal: true } do
+    .flex.items-baseline.justify-between.gap-3
+      %span.truncate.font-semibold.text-ink-900= budget.name
+      %span.shrink-0.text-xs.text-ink-500= budget_period_label(spend.period)
+    - if mine
+      .mt-3.h-2.overflow-hidden.rounded-full.bg-ink-200
+        .h-full.rounded-full{ class: budget_bar_class(mine), style: "width: #{[ mine.used_ratio, 1 ].min * 100}%" }
+      %p.mt-2.text-sm.tnum{ class: mine.over? ? "font-semibold text-negative-600" : "text-ink-700" }
+        = mine.over? ? "You're #{mine.left.abs.format} over" : "#{mine.left.format} left of your #{mine.limit.format}"
+    - else
+      %p.mt-1.text-sm.text-brand-600 Set your amount
+- elsif !group.archived?
+  = link_to new_group_budget_path(group), class: "press card card-pad flex items-center gap-3 transition hover:bg-ink-200/40", data: { reveal: true } do
+    %span.grid.h-10.w-10.shrink-0.place-items-center.rounded-xl.bg-brand-50.text-brand-700= icon_tag("plus")
+    %span.min-w-0.flex-1
+      %span.block.font-semibold.text-ink-900 Set up a budget
+      %span.block.text-xs.text-ink-500 Everyone sets their own amount and sees how the group is doing

@@ -16,7 +16,7 @@ class BudgetSpend
 
   attr_reader :budget, :period
 
-  def initialize(budget, on: Date.current)
+  def initialize(budget, on: budget.nearest_day)
     @budget = budget
     @period = budget.period_for(on)
   end
@@ -55,12 +55,40 @@ class BudgetSpend
     nil
   end
 
+  # What everyone's counted shares come to by category, largest first.
+  def by_category
+    counted.each_with_object(Hash.new(0)) { |(split, minor), sums| sums[split.expense.category&.name || "Uncategorised"] += minor }
+           .sort_by { -it.last }
+  end
+
+  # What everyone's counted shares come to on each day of the period so far.
+  def by_day
+    sums = counted.each_with_object(Hash.new(0)) { |(split, minor), memo| memo[split.expense.spent_on] += minor }
+    return [] if sums.empty?
+
+    (period.begin..[ period.end, Date.current ].compact.min).map { [ it, sums[it] ] }
+  end
+
+  # How far through the period today is, or nil when it has no end.
+  def elapsed_ratio(today = Date.current)
+    return if period.nil? || period.end.nil?
+
+    ((today - period.begin).to_i + 1).clamp(0, period.count).fdiv(period.count)
+  end
+
   # Currencies left out because nothing could convert them yet.
   def unconvertible = @unconvertible ||= Set.new
 
   private
 
-  def spent_totals = @spent_totals ||= total(shares.merge(Expense.counted))
+  def counted
+    @counted ||= shares.merge(Expense.counted).includes(expense: %i[currency base_currency category])
+                       .map { [ it, in_budget_currency(it).to_i ] }
+  end
+
+  def spent_totals
+    @spent_totals ||= counted.each_with_object(Hash.new(0)) { |(split, minor), sums| sums[split.user_id] += minor }
+  end
 
   def coming_up_totals = @coming_up_totals ||= total(shares.where.not(expense_id: Expense.counted.select(:id)))
 

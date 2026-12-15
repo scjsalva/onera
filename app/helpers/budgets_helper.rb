@@ -12,16 +12,19 @@ module BudgetsHelper
     "Every #{budget.repeat_every} #{budget.repeat_unit.pluralize}"
   end
 
-  def budget_period_label(period)
-    return "Not running now" if period.nil?
+  def budget_period_label(period, today = Date.current)
     return "From #{period.begin.strftime('%-d %b %Y')}" if period.end.nil?
 
-    "#{period.begin.strftime('%-d %b')} – #{period.end.strftime('%-d %b %Y')}"
+    span = "#{period.begin.strftime('%-d %b')} – #{period.end.strftime('%-d %b %Y')}"
+    return "Ended · #{span}" if period.end < today
+    return "Starts · #{span}" if period.begin > today
+
+    span
   end
 
   def budget_bar_class(standing)
-    return "bg-negative-500" if standing.over?
+    return "bg-negative-600" if standing.over?
 
-    standing.used_ratio >= 0.8 ? "bg-sand-500" : "bg-brand-500"
+    standing.used_ratio >= 0.8 ? "bg-sand-400" : "bg-brand-500"
   end
 end

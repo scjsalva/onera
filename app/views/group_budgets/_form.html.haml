@@ -1,0 +1,15 @@
+= form_with model: budget, url: group_budget_path(@group), method: (budget.persisted? ? :patch : :post), class: "space-y-5" do |form|
+  .card.card-pad.space-y-4{ data: { reveal: true } }
+    .grid.grid-cols-3.gap-3
+      .col-span-2
+        = form.label :name, "Name", class: "label"
+        = form.text_field :name, class: "input", placeholder: "Budget", maxlength: 60, required: true
+      %div
+        = form.label :currency_code, "Currency", class: "label"
+        = form.select :currency_code, currency_options, {}, class: "input"
+    %p.text-xs.text-ink-500
+      Every expense in #{@group.name} counts, unless it's left out from the expense. Everyone sets their own amount after.
+  = render "budgets/schedule_fields", form:
+  = form.button type: "submit", class: "btn-primary w-full" do
+    = icon_tag("check")
+    = budget.persisted? ? "Save changes" : "Set up the budget"

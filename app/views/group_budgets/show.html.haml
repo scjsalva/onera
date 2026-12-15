@@ -1,0 +1,72 @@
+- page_title "#{@budget.name} · #{@group.name}"
+- content_for :heading, @budget.name
+- content_for :back_path, group_path(@group)
+- standings = @spend.standings.sort_by { -it.used_ratio }
+- mine = @spend.standing_for(current_user)
+- currency = @budget.currency
+- total_limit = MoneyAmount.new(standings.sum { it.member.limit_minor }, currency)
+- total_spent = MoneyAmount.new(standings.sum(&:spent_minor), currency)
+- elapsed = @spend.elapsed_ratio
+
+.space-y-5
+  %section.card.card-pad{ data: { reveal: true } }
+    .flex.items-baseline.justify-between.gap-3
+      %p.text-xs.font-medium.uppercase.tracking-wide.text-ink-500= budget_period_label(@spend.period)
+      %p.text-xs.text-ink-500= budget_rhythm(@budget)
+    - if mine
+      %p.mt-2.text-3xl.font-bold.tracking-tight.tnum{ class: mine.over? ? "text-negative-600" : "text-ink-900" }
+        = mine.over? ? mine.left.abs.format : mine.left.format
+      %p.text-sm.text-ink-500= mine.over? ? "you're over budget" : "left for you to spend"
+      .mt-4.h-2.overflow-hidden.rounded-full.bg-ink-200
+        .h-full.rounded-full{ class: budget_bar_class(mine), style: "width: #{[ mine.used_ratio, 1 ].min * 100}%" }
+      .mt-4.grid.grid-cols-3.gap-3.text-sm
+        - [ [ "Your amount", mine.limit ], [ "Spent", mine.spent ], [ "Coming up", mine.coming_up ] ].each do |label, money|
+          %div
+            %p.stat-label= label
+            %p.truncate.font-semibold.tnum.text-ink-900{ class: "mt-0.5" }= money.format
+    - else
+      %p.mt-2.text-sm.text-ink-600 You haven't set your amount yet. Everyone in #{@group.name} sets their own.
+    - unless @group.archived?
+      = form_with url: amount_group_budget_path(@group), method: :patch, class: "mt-4 flex gap-2" do
+        = text_field_tag :limit, mine&.limit&.to_input, class: "input tnum min-w-0 flex-1", inputmode: "decimal", placeholder: "Your amount in #{currency.code}", "aria-label": "Your amount"
+        = button_tag type: "submit", class: "btn-secondary shrink-0" do
+          = icon_tag("check")
+          = mine ? "Update" : "Set"
+    - if @spend.unconvertible.any?
+      %p.mt-3.text-xs.text-sand-600= "Left out until there's a rate: #{@spend.unconvertible.to_a.join(', ')}"
+
+  - if standings.any?
+    %section{ data: { reveal: true } }
+      .mb-2.flex.items-baseline.justify-between.px-1
+        %h2.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Everyone
+        %span.text-xs.text-ink-500.tnum= "#{total_spent.format} of #{total_limit.format}"
+      .card.divide-y.divide-ink-100.overflow-hidden
+        - standings.each do |standing|
+          .px-4.py-3
+            .flex.items-center.gap-3
+              = avatar_tag(standing.user, size: :sm)
+              %span.min-w-0.flex-1.truncate.font-medium{ class: standing.user == current_user ? "text-brand-700" : "text-ink-900" }= standing.user.name
+              %span.shrink-0.text-xs.tnum{ class: standing.over? ? "font-semibold text-negative-600" : "text-ink-500" }
+                = standing.over? ? "#{standing.left.abs.format} over" : "#{standing.left.format} left"
+            .mt-2.h-1.overflow-hidden.rounded-full.bg-ink-200{ class: "ml-11" }
+              .h-full.rounded-full{ class: budget_bar_class(standing), style: "width: #{[ standing.used_ratio, 1 ].min * 100}%" }
+            %p.mt-1.text-xs.text-ink-500.tnum{ class: "ml-11" }
+              = "#{standing.spent.format} of #{standing.limit.format}"
+              - if standing.coming_up_minor.positive?
+                = " · #{standing.coming_up.format} coming up"
+      - if elapsed && total_limit.minor.positive?
+        %p.mt-2.px-1.text-xs.text-ink-500
+          = "#{(total_spent.minor.fdiv(total_limit.minor) * 100).round}% of everyone's budget spent, #{(elapsed * 100).round}% of the time gone."
+
+  - if (days = @spend.by_day).any?
+    %section.card.card-pad{ data: { reveal: true } }
+      %h2.mb-3.text-sm.font-semibold.text-ink-900 Day by day
+      %month-chart{ rows: vue_json(days.last(14).map { |day, minor| { label: day.strftime("%-d"), minor:, formatted: MoneyAmount.new(minor, currency).format } }) }
+
+  - if (categories = @spend.by_category).any?
+    %section.card.card-pad{ data: { reveal: true } }
+      %h2.mb-3.text-sm.font-semibold.text-ink-900 By category
+      %spend-bars{ rows: vue_json(categories.map { |name, minor| { label: name, minor:, formatted: MoneyAmount.new(minor, currency).format } }), symbol: currency.symbol }
+
+  - unless @group.archived?
+    = link_to icon_label("pencil", "Edit budget"), edit_group_budget_path(@group), class: "btn-secondary w-full"
