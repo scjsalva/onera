@@ -96,6 +96,25 @@
               %span.pill.bg-sand-100.text-sand-600 Upcoming
             %span.text-sm.font-semibold.text-ink-900.tnum= installment.amount.format
 
+  - if @budget_spends.any? && @expense.active? && @expense.expense_splits.any? { it.user_id == current_user.id }
+    %section{ data: { reveal: true } }
+      %h2.mb-2.text-sm.font-semibold.text-ink-900 Your budgets
+      = form_with url: budgets_expense_path(@expense), method: :patch, class: "card overflow-hidden" do
+        = hidden_field_tag "budget_ids[]", ""
+        .divide-y.divide-ink-100
+          - @budget_spends.each do |spend|
+            - standing = spend.standing_for(current_user)
+            %label.flex.items-center.gap-3.px-4.py-3
+              = check_box_tag "budget_ids[]", spend.budget.id, @tagged_budget_ids.include?(spend.budget.id), id: "budget_#{spend.budget.id}", class: "h-5 w-5 rounded accent-brand-600"
+              %span.min-w-0.flex-1.truncate.font-medium.text-ink-900= spend.budget.name
+              - if standing
+                %span.shrink-0.text-xs.tnum{ class: standing.over? ? "font-semibold text-negative-600" : "text-ink-500" }
+                  = standing.over? ? "#{standing.left.abs.format} over" : "#{standing.left.format} left"
+        .hairline-t.p-3
+          = button_tag type: "submit", class: "btn-secondary w-full" do
+            = icon_tag("check")
+            Save budgets
+
   %section{ data: { reveal: true } }
     %h2.mb-2.text-sm.font-semibold.text-ink-900 History
     %ol.card.divide-y.divide-ink-100.overflow-hidden

@@ -3,7 +3,7 @@
 # Handles group expenses and personal ones through the same path. A blank
 # expense[group_id] means the expense belongs to the person, not a group.
 class ExpensesController < ApplicationController
-  before_action :load_expense, only: %i[show edit update void restore hold release destroy]
+  before_action :load_expense, only: %i[show edit update void restore hold release budgets destroy]
 
   def index
     @filter = expense_filter
@@ -25,6 +25,15 @@ class ExpensesController < ApplicationController
 
   def show
     @revisions = @expense.revisions.recent_first.includes(:actor)
+    @tagged_budget_ids = BudgetTag.where(expense: @expense, user: current_user).pluck(:budget_id)
+    @budget_spends = current_user.budgets.includes(:currency).order(:name)
+                                 .select { @tagged_budget_ids.include?(it.id) || it.period_for(@expense.spent_on) }
+                                 .map { BudgetSpend.new(it, on: @expense.spent_on) }
+  end
+
+  def budgets
+    BudgetTagger.call(expense: @expense, user: current_user, budget_ids: params[:budget_ids])
+    redirect_to expense_path(@expense), notice: "Budgets updated."
   end
 
   def new

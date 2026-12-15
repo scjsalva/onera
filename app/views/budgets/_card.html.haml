@@ -1,0 +1,18 @@
+- standing = spend.standing_for(current_user)
+- budget = spend.budget
+= link_to budget_path(budget), class: "press card card-pad block transition hover:bg-ink-200/40", data: { reveal: true } do
+  .flex.items-baseline.justify-between.gap-3
+    %span.truncate.font-semibold.text-ink-900= budget.name
+    %span.shrink-0.text-xs.text-ink-500= budget_rhythm(budget)
+  - if standing
+    .mt-3.h-2.overflow-hidden.rounded-full.bg-ink-200
+      .h-full.rounded-full{ class: budget_bar_class(standing), style: "width: #{[ standing.used_ratio, 1 ].min * 100}%" }
+    .mt-2.flex.items-baseline.justify-between.gap-3.text-sm
+      %span.tnum.text-ink-700
+        = standing.spent.format
+        %span.text-ink-500= "of #{standing.limit.format}"
+      - if standing.over?
+        %span.tnum.font-semibold.text-negative-600= "#{standing.left.abs.format} over"
+      - else
+        %span.tnum.font-semibold.text-ink-900= "#{standing.left.format} left"
+  %p.mt-1.text-xs.text-ink-500= budget_period_label(spend.period)

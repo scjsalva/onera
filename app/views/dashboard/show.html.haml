@@ -44,6 +44,15 @@
         = link_to "See all", balances_path, class: "text-xs font-medium text-brand-600"
       %counterparty-list{ people: vue_json(@counterparties.map { |c| counterparty_json(c) }) }
 
+  - if @budget_spends.any?
+    %section
+      .mb-2.flex.items-baseline.justify-between
+        %h2.text-sm.font-semibold.text-ink-900 Budgets
+        = link_to "See all", budgets_path, class: "text-xs font-medium text-brand-600"
+      .grid.gap-3{ class: "sm:grid-cols-2", data: { reveal_group: true } }
+        - @budget_spends.each do |spend|
+          = render "budgets/card", spend:
+
   -# Groups.
   %section
     .mb-2.flex.items-baseline.justify-between
