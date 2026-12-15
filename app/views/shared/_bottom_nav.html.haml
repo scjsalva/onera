@@ -23,5 +23,5 @@
 
     = nav_link_to "Balances", balances_path, controller_name == "balances" do
       %path{ "stroke-linecap" => "round", "stroke-linejoin" => "round", d: "M12 3v18M5 8l7-4 7 4M3 12l4-7 4 7a4 4 0 01-8 0zm10 0l4-7 4 7a4 4 0 01-8 0z" }
-    = nav_link_to "You", profile_path, controller_name.in?(%w[profiles people activity insights]) do
+    = nav_link_to "You", profile_path, controller_name.in?(%w[profiles people activity insights budgets]) do
       %path{ "stroke-linecap" => "round", "stroke-linejoin" => "round", d: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM5 21v-1a7 7 0 0114 0v1" }

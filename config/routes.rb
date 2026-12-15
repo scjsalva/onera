@@ -37,6 +37,7 @@ Rails.application.routes.draw do
     patch :shuffle, on: :member
   end
   resources :people,  only: :index
+  resources :budgets
   resources :friendships, only: %i[create destroy] do
     member { patch :accept }
   end
@@ -49,6 +50,7 @@ Rails.application.routes.draw do
       patch :restore
       patch :hold
       patch :release
+      patch :budgets
     end
   end
 

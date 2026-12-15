@@ -1,0 +1,14 @@
+- page_title "Budgets"
+- content_for :heading, "Budgets"
+- content_for :back_path, profile_path
+
+.space-y-5
+  - if @spends.any?
+    .grid.gap-3{ class: "sm:grid-cols-2", data: { reveal_group: true } }
+      - @spends.each do |spend|
+        = render "budgets/card", spend:
+    = link_to icon_label("plus", "New budget"), new_budget_path, class: "btn-secondary w-full"
+  - else
+    = render "shared/empty_state", title: "No budgets yet",
+             body: "Set an amount for food, a trip or anything else, then tag your share of expenses into it.",
+             action: link_to(icon_label("plus", "Create a budget"), new_budget_path, class: "btn-primary")

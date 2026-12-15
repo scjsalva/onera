@@ -1,0 +1,46 @@
+- page_title @budget.name
+- content_for :heading, @budget.name
+- content_for :back_path, budgets_path
+- standing = @spend.standing_for(current_user)
+
+.space-y-5
+  %section.card.card-pad{ data: { reveal: true } }
+    .flex.items-baseline.justify-between.gap-3
+      %p.text-xs.font-medium.uppercase.tracking-wide.text-ink-500= budget_period_label(@spend.period)
+      %p.text-xs.text-ink-500= budget_rhythm(@budget)
+    - if standing
+      %p.mt-2.text-3xl.font-bold.tracking-tight.tnum{ class: standing.over? ? "text-negative-600" : "text-ink-900" }
+        = standing.over? ? standing.left.abs.format : standing.left.format
+      %p.text-sm.text-ink-500= standing.over? ? "over budget" : "left to spend"
+      .mt-4.h-2.overflow-hidden.rounded-full.bg-ink-200
+        .h-full.rounded-full{ class: budget_bar_class(standing), style: "width: #{[ standing.used_ratio, 1 ].min * 100}%" }
+      .mt-4.grid.grid-cols-3.gap-3.text-sm
+        - [ [ "Budget", standing.limit ], [ "Spent", standing.spent ], [ "Coming up", standing.coming_up ] ].each do |label, money|
+          %div
+            %p.stat-label= label
+            %p.truncate.font-semibold.tnum.text-ink-900{ class: "mt-0.5" }= money.format
+    - if @spend.unconvertible.any?
+      %p.mt-3.text-xs.text-sand-600= "Left out until there's a rate: #{@spend.unconvertible.to_a.join(', ')}"
+
+  %section{ data: { reveal: true } }
+    %h2.mb-2.px-1.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500 Expenses · your share
+    - if @shares.any?
+      .card.divide-y.divide-ink-100.overflow-hidden
+        - @shares.each do |share|
+          - expense = share.expense
+          = link_to expense_path(expense), class: "press flex items-center gap-3 px-4 py-3 transition hover:bg-ink-200/40" do
+            %span.min-w-0.flex-1
+              %span.flex.items-center{ class: "gap-1.5" }
+                %span.truncate.font-medium.text-ink-900= expense.description
+                - if expense.held?
+                  %span.pill.bg-sand-100.text-sand-600 On hold
+                - elsif expense.upcoming?
+                  %span.pill.bg-sand-100.text-sand-600 Upcoming
+              %span.block.truncate.text-xs.text-ink-500{ class: "mt-0.5" }
+                = [ expense.spent_on.strftime("%-d %b"), expense.group&.name ].compact.join(" · ")
+            - minor = @spend.in_budget_currency(share)
+            %span.shrink-0.tnum.text-sm.font-semibold.text-ink-900= minor ? MoneyAmount.new(minor, @budget.currency).format : share.amount.format
+    - else
+      %p.px-1.text-sm.text-ink-500 Nothing in it yet. Tag your share of an expense into this budget from the expense.
+
+  = link_to icon_label("pencil", "Edit budget"), edit_budget_path(@budget), class: "btn-secondary w-full"
