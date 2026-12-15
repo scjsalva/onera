@@ -34,6 +34,9 @@ class User < ApplicationRecord
 
   has_many :recovery_codes, dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_many :budgets, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
+  has_many :budget_members, dependent: :destroy
+  has_many :budget_tags, dependent: :destroy
 
   has_many :group_memberships, dependent: :destroy
   has_many :groups, through: :group_memberships

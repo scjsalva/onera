@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -31,6 +31,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070000) do
     t.index ["group_id"], name: "index_activity_events_on_group_id"
     t.index ["occurred_at"], name: "index_activity_events_on_occurred_at"
     t.index ["subject_type", "subject_id"], name: "index_activity_events_on_subject"
+  end
+
+  create_table "budget_members", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "limit_minor", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id", "user_id"], name: "index_budget_members_on_budget_id_and_user_id", unique: true
+    t.index ["budget_id"], name: "index_budget_members_on_budget_id"
+    t.index ["user_id"], name: "index_budget_members_on_user_id"
+    t.check_constraint "limit_minor > 0", name: "budget_members_limit_positive"
+  end
+
+  create_table "budget_tags", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.bigint "expense_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id", "expense_id", "user_id"], name: "index_budget_tags_on_budget_id_and_expense_id_and_user_id", unique: true
+    t.index ["budget_id"], name: "index_budget_tags_on_budget_id"
+    t.index ["expense_id"], name: "index_budget_tags_on_expense_id"
+    t.index ["user_id"], name: "index_budget_tags_on_user_id"
+  end
+
+  create_table "budgets", force: :cascade do |t|
+    t.string "name", null: false
+    t.bigint "owner_id"
+    t.bigint "group_id"
+    t.string "currency_code", limit: 3, null: false
+    t.date "starts_on", null: false
+    t.date "ends_on"
+    t.string "repeat_unit"
+    t.integer "repeat_every", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_budgets_on_group_id", unique: true
+    t.index ["owner_id"], name: "index_budgets_on_owner_id"
+    t.check_constraint "(owner_id IS NULL) <> (group_id IS NULL)", name: "budgets_owner_or_group"
   end
 
   create_table "categories", force: :cascade do |t|
@@ -154,6 +194,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070000) do
     t.integer "installment_number"
     t.datetime "held_at"
     t.bigint "held_by_id"
+    t.boolean "budget_excluded", default: false, null: false
     t.index ["category_id"], name: "index_expenses_on_category_id"
     t.index ["created_by_id"], name: "index_expenses_on_created_by_id"
     t.index ["currency_code"], name: "index_expenses_on_currency_code"
@@ -448,6 +489,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070000) do
 
   add_foreign_key "activity_events", "groups"
   add_foreign_key "activity_events", "users", column: "actor_id"
+  add_foreign_key "budget_members", "budgets"
+  add_foreign_key "budget_members", "users"
+  add_foreign_key "budget_tags", "budgets"
+  add_foreign_key "budget_tags", "expenses"
+  add_foreign_key "budget_tags", "users"
+  add_foreign_key "budgets", "currencies", column: "currency_code", primary_key: "code"
+  add_foreign_key "budgets", "groups"
+  add_foreign_key "budgets", "users", column: "owner_id"
   add_foreign_key "exchange_rates", "currencies", column: "base_currency_code", primary_key: "code"
   add_foreign_key "exchange_rates", "currencies", column: "quote_currency_code", primary_key: "code"
   add_foreign_key "expense_fees", "expenses"
