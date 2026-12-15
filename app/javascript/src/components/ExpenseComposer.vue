@@ -7,6 +7,7 @@ import SegmentedControl from './SegmentedControl.vue';
 import SplitEditor from './SplitEditor.vue';
 import PersonPicker from './PersonPicker.vue';
 import CalcButton from './CalcButton.vue';
+import BudgetPicker from './BudgetPicker.vue';
 import http from '@/lib/http';
 import { formatMinor, toMinor } from '@/lib/money';
 
@@ -105,6 +106,7 @@ const feesValid = computed(() =>
 const inPlan = Boolean(existing?.installments);
 const installments = ref(inPlan);
 const hold = ref(false);
+const budgetIds = ref([]);
 const termsValid = computed(() => {
   const terms = Number(form.value.terms);
   return Number.isInteger(terms) && terms >= 2 && terms <= 120;
@@ -269,7 +271,7 @@ watch(
 
 let previewTimer = null;
 watch(
-  () => [form.value.amount, form.value.currency_code, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id, postedCharges.value],
+  () => [form.value.amount, form.value.currency_code, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id, postedCharges.value, form.value.spent_on, form.value.terms, installments.value],
   () => {
     clearTimeout(previewTimer);
     if (!form.value.amount) {
@@ -292,6 +294,9 @@ async function fetchPreview() {
       participants: personal.value ? [] : form.value.participants,
       payers: personal.value ? [] : form.value.payers,
       fees: postedCharges.value.map((fee) => ({ amount: fee.amount, user_id: fee.user_id })),
+      spent_on: form.value.spent_on,
+      terms: installments.value ? form.value.terms : null,
+      budgets: existing ? null : 1,
     });
     preview.value = data;
     offline.value = null;
@@ -342,6 +347,10 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
       <input type="hidden" name="expense[category_id]" :value="form.category_id ?? ''" />
       <input type="hidden" name="expense[notes]" :value="form.notes ?? ''" />
       <input v-if="hold" type="hidden" name="expense[hold]" value="1" />
+      <template v-if="!existing">
+        <input type="hidden" name="expense[budget_ids][]" value="" />
+        <input v-for="id in budgetIds" :key="`b${id}`" type="hidden" name="expense[budget_ids][]" :value="id" />
+      </template>
       <template v-if="installments">
         <input type="hidden" name="expense[installments][terms]" :value="form.terms" />
         <input type="hidden" name="expense[installments][start_on]" :value="form.spent_on" />
@@ -574,6 +583,8 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             </summary>
             <textarea v-model="form.notes" rows="2" class="input mt-2" placeholder="Anything worth remembering" />
           </details>
+
+          <BudgetPicker v-if="solo" v-model="budgetIds" :budgets="preview?.budgets || []" />
         </div>
 
         <!-- Step 2: who paid, who shares -->
@@ -636,6 +647,8 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             :previewing="previewing"
             :currency="activeCurrency"
           />
+
+          <BudgetPicker v-model="budgetIds" :budgets="preview?.budgets || []" />
         </div>
       </Transition>
     </form>

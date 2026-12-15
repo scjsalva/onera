@@ -21,21 +21,21 @@ module Api
         currency:
       ).call
 
+      splits = FeeSpreader.call(result.allocations, fees(currency))
       render json: {
         valid: result.valid? && payer_error.nil?,
         errors: (result.errors + [ payer_error ]).compact,
         total: money_json(total),
-        splits: FeeSpreader.call(result.allocations, fees(currency)).map do |user_id, minor|
-          { user_id:, **money_json(MoneyAmount.new(minor, currency)) }
-        end,
-        conversion: conversion_json(total, currency, target)
+        splits: splits.map { |user_id, minor| { user_id:, **money_json(MoneyAmount.new(minor, currency)) } },
+        conversion: conversion_json(total, currency, target),
+        budgets: budget_previews(own_share(group, total, splits, currency), currency)
       }
     end
 
     private
 
     def preview_params
-      params.permit(:group_id, :amount, :currency_code, :split_method,
+      params.permit(:group_id, :amount, :currency_code, :split_method, :spent_on, :terms, :budgets,
                     participants: %i[user_id split_value], payers: %i[user_id amount], fees: %i[user_id amount])
     end
 
@@ -76,6 +76,37 @@ module Api
       return nil if paid == total.minor
 
       "Payers add up to #{MoneyAmount.new(paid, currency).format} of #{total.format}"
+    end
+
+    # What the person adding it will have spent of it: everything when it is
+    # only theirs, and one month's worth of an installment plan.
+    def own_share(group, total, splits, currency)
+      mine = if group.nil? && rows(preview_params[:participants]).empty?
+        total.minor + fees(currency).sum { it[:amount_minor] }
+      else
+        splits.to_h[current_user.id].to_i
+      end
+      terms = preview_params[:terms].to_i
+      terms > 1 ? mine / terms : mine
+    end
+
+    # The person's budgets running on the expense's date, with what is left
+    # in each before and after their share.
+    def budget_previews(share_minor, currency)
+      return [] if preview_params[:budgets].blank?
+
+      on = Date.parse(preview_params[:spent_on].to_s) rescue Date.current
+      current_user.budgets.includes(:currency).order(:name).filter_map do |budget|
+        standing = BudgetSpend.new(budget, on:).standing_for(current_user)
+        next if standing.nil? || budget.period_for(on).nil?
+
+        share = CurrencyConverter.call(amount_minor: share_minor, from: currency, to: budget.currency).amount_minor
+        after = standing.left.minor - share
+        { id: budget.id, name: budget.name, left: money_json(standing.left),
+          after: money_json(MoneyAmount.new(after, budget.currency)), over: after.negative? }
+      rescue ArgumentError
+        { id: budget.id, name: budget.name, left: money_json(standing.left), after: nil, over: false }
+      end
     end
 
     # The guide figure shown under the amount. Explicitly an estimate: the rate

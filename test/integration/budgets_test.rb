@@ -59,4 +59,24 @@ class BudgetsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_empty Budget.all
   end
+
+  test "the expense form shows what each budget has left after your share, and tags it on save" do
+    budget = Budget.create!(name: "Food", owner: @john, currency_code: "PHP", starts_on: Date.current)
+    budget.budget_members.create!(user: @john, limit_minor: 50_000)
+    sign_in_as @john
+
+    post api_split_previews_path, params: { group_id: @group.id, amount: "800", currency_code: "PHP", split_method: "equal", spent_on: Date.current,
+                                            participants: [ @john, @alice ].map { |u| { user_id: u.id } }, budgets: 1 }, as: :json
+    preview = response.parsed_body["budgets"].sole
+    assert_equal [ 50_000, 10_000, false ], [ preview.dig("left", "minor"), preview.dig("after", "minor"), preview["over"] ]
+
+    post api_split_previews_path, params: { amount: "900", currency_code: "PHP", spent_on: Date.current, budgets: 1 }, as: :json
+    assert response.parsed_body["budgets"].sole["over"]
+
+    post expenses_path, params: { expense: { group_id: @group.id, description: "Dinner", amount: "800", currency_code: "PHP",
+                                             spent_on: Date.current, split_method: "equal", budget_ids: [ "", budget.id ],
+                                             payers: [ { user_id: @john.id, amount: "800" } ],
+                                             participants: [ @john, @alice ].map { |u| { user_id: u.id } } } }
+    assert_equal [ @john.id ], BudgetTag.where(budget:).pluck(:user_id)
+  end
 end
