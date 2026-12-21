@@ -31,7 +31,11 @@ class ExpenseWriter
   # A group's currency governs its expenses. Outside a group there is no group
   # currency, so the owner's own primary currency takes over.
   def base_currency
-    @base_currency ||= group ? group.base_currency : owner.preferred_currency
+    @base_currency ||=
+      if kept_lock? then locked_expense.base_currency
+      elsif group then group.base_currency
+      else owner.preferred_currency
+      end
   end
 
   def amount_minor
@@ -78,8 +82,19 @@ class ExpenseWriter
     CurrencyConverter::Result.new(amount_minor: total_minor, rate: BigDecimal(1))
   end
 
-  # Overridden by ExpenseUpdater when editing an already-locked expense.
-  def locked_rate = nil
+  # The expense being rewritten, whose locked rate may carry over. Nil for a new one.
+  def locked_expense = nil
+
+  # A lock survives an edit only while the expense stays in the currency it was
+  # locked for; it then keeps both the rate and the currency it was locked into.
+  def kept_lock?
+    previous = locked_expense
+    return false unless previous&.rate_locked? && !previous.native_currency?
+
+    (params[:currency_code].presence || previous.currency_code) == previous.currency_code
+  end
+
+  def locked_rate = kept_lock? ? locked_expense.exchange_rate : nil
 
   def rate_source
     return "native" if currency.code == base_currency.code
@@ -195,7 +210,10 @@ class ExpenseWriter
       spent_time: params[:spent_time].presence,
       split_method: split_method,
       rate_source: rate_source,
-      rate_locked_at: rate_source == "native" ? (expense.rate_locked_at || Time.current) : expense.rate_locked_at
+      rate_locked_at: case rate_source
+                      when "native" then expense.rate_locked_at || Time.current
+                      when "locked" then expense.rate_locked_at
+                      end
     )
   end
 

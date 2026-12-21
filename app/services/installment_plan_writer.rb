@@ -191,6 +191,6 @@ class InstallmentPlanWriter < ExpenseWriter
     def spent_on = @due_on
     def payer_rows = @slice[:payers].map { |user_id, minor| { user_id:, amount_minor: minor } }
     def split_result = SplitCalculator::Result.new(allocations: @slice[:splits], errors: [])
-    def locked_rate = @expense.rate_locked? && !@expense.native_currency? ? @expense.exchange_rate : nil
+    def locked_expense = @expense
   end
 end

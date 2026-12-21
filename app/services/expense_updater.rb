@@ -42,7 +42,7 @@ class ExpenseUpdater < ExpenseWriter
 
   private
 
-  def locked_rate = @expense.rate_locked? && !@expense.native_currency? ? @expense.exchange_rate : nil
+  def locked_expense = @expense
 
   def diff(before, after)
     after.each_with_object({}) do |(key, value), memo|
