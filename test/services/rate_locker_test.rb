@@ -98,4 +98,40 @@ class RateLockerTest < ActiveSupport::TestCase
 
     assert_equal "USD", @expense.base_currency_code
   end
+
+  def edit(expense, currency:, amount:)
+    ExpenseUpdater.call(expense: expense.reload, actor: @john, params: {
+      description: "Edited", currency_code: currency, amount:, spent_on: Date.current, split_method: "equal",
+      payers: [ { user_id: @john.id, amount: } ], participants: [ @john, @alice ].map { |u| { user_id: u.id } }
+    })
+    expense.reload
+  end
+
+  test "changing a locked expense's currency drops the lock rather than reusing its rate" do
+    RateLocker.call(group: @group, actor: @john, rates: { "JPY" => "0.41" })
+    edit(@expense, currency: "USD", amount: "100")
+
+    assert_equal "indicative", @expense.rate_source
+    refute @expense.rate_locked?
+    refute_equal BigDecimal("0.41"), @expense.exchange_rate
+    assert_includes RateLocker.pending_for(@group).map { it.currency.code }, "USD"
+  end
+
+  test "a peso expense moved to another currency waits for a lock" do
+    native = add_expense(group: @group, actor: @john, amount: "500",
+                         payers: [ { user_id: @john.id, amount: "500" } ],
+                         participants: [ @john, @alice ].map { |u| { user_id: u.id } })
+    edit(native, currency: "USD", amount: "10")
+
+    assert_equal "indicative", native.rate_source
+    refute native.rate_locked?
+  end
+
+  test "an expense locked into another currency keeps that currency when edited" do
+    RateLocker.call(group: @group, actor: @john, rates: { "JPY" => "0.0067" }, target_currency: Currency.find_by!(code: "USD"))
+    edit(@expense, currency: "JPY", amount: "10000")
+
+    assert_equal [ "USD", BigDecimal("0.0067"), 6_700 ], [ @expense.base_currency_code, @expense.exchange_rate, @expense.base_amount_minor ]
+    assert @expense.rate_locked?
+  end
 end
