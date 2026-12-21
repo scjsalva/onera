@@ -60,7 +60,15 @@ function mountIfNeeded() {
   const root = document.querySelector('#vue');
   // Marked on the element itself: the element is replaced with the page, so
   // the flag cannot outlive what it describes.
-  if (!root || root.dataset.mounted === 'true') return;
+  if (!root) return;
+  if (root.dataset.mounted === 'true') {
+    // A page restored by the back gesture is Turbo's snapshot: the markup Vue
+    // rendered, with no app behind it. Fetch it again so it works.
+    if (!root.__vue_app__ && !document.documentElement.hasAttribute('data-turbo-preview')) {
+      Turbo.visit(window.location.href, { action: 'replace' });
+    }
+    return;
+  }
 
   root.dataset.mounted = 'true';
   createRoot().mount(root);

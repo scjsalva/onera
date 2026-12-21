@@ -59,6 +59,8 @@ function release() {
   const index = openSheets.indexOf(token);
   if (index >= 0) openSheets.splice(index, 1);
   window.removeEventListener('keydown', onKeydown);
+  document.removeEventListener('turbo:before-cache', release);
+  document.removeEventListener('turbo:before-render', release);
   document.body.style.overflow = openSheets.length ? 'hidden' : '';
 }
 
@@ -70,6 +72,10 @@ watch(
     if (!openSheets.includes(token)) openSheets.push(token);
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeydown);
+    // Vue apps are never unmounted on a Turbo visit, so a sheet still open
+    // when the page changes would hold the scroll lock forever.
+    document.addEventListener('turbo:before-cache', release);
+    document.addEventListener('turbo:before-render', release);
   },
   { immediate: true }
 );
