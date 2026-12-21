@@ -141,24 +141,26 @@ class ErrorPathsTest < ActionDispatch::IntegrationTest
   end
 
   test "insights say what they had to leave out rather than counting it as nothing" do
-    add_expense(group: @group, actor: @john, amount: "5000", currency_code: "JPY",
-                payers: [ { user_id: @john.id, amount: "5000" } ],
-                participants: [ { user_id: @john.id }, { user_id: @alice.id } ])
     add_expense(group: @group, actor: @john, amount: "1000",
                 payers: [ { user_id: @john.id, amount: "1000" } ],
                 participants: [ { user_id: @john.id }, { user_id: @alice.id } ])
+    @john.update!(preferred_currency_code: "JPY")
+    ExpenseCreator.call(owner: @john, actor: @john, params: {
+      description: "Ramen", currency_code: "JPY", amount: "1500", spent_on: Date.current, split_method: "equal",
+      payers: [ { user_id: @john.id, amount: "1500" } ], participants: [ { user_id: @john.id } ]
+    })
     ExchangeRate.delete_all
 
     dashboard = DashboardCalculator.new(@john.reload)
     by_category = dashboard.spend_by_category
 
-    assert_equal 100_000, by_category.sum { |(_, total)| total.minor },
-                 "the peso expense should still be counted in full"
-    assert_equal [ "JPY" ], dashboard.unconvertible.to_a
+    assert_equal 1_500, by_category.sum { |(_, total)| total.minor },
+                 "the yen expense should still be counted in full"
+    assert_equal [ "PHP" ], dashboard.unconvertible.to_a
 
     get insights_path
     assert_response :success
-    assert_match(/Leaves out JPY/, response.body)
+    assert_match(/Leaves out PHP/, response.body)
   end
 
   private
