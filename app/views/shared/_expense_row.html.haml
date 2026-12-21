@@ -6,29 +6,21 @@
     = expense.spent_on.strftime("%-d")
     %span.sr-only= expense.spent_on.strftime("%B")
 
+  -# One line for what it was, one for the details. A status reads as the
+  -# first detail rather than a pill, and the group is left out on its own page.
+  - status = ([ "Voided", "text-ink-500" ] if expense.voided?) || ([ "On hold", "text-sand-600" ] if expense.held?) || ([ "Upcoming", "text-sand-600" ] if expense.upcoming?)
+  - details = [ (expense.group.name if expense.group && expense.group != @group), "#{expense.paid_by_label} paid", ("Just you" if expense.personal?) ].compact
   %span.min-w-0.flex-1
-    %span.flex.items-center{ class: "gap-1.5" }
-      %span.truncate.font-medium{ class: expense.voided? ? "text-ink-400 line-through" : "text-ink-900" }= expense.description
-      - if expense.voided?
-        %span.pill.bg-ink-200.text-ink-600 Voided
-      - elsif expense.held?
-        %span.pill.bg-sand-100.text-sand-600{ title: "Doesn't count towards balances until it's released" } On hold
-      - elsif expense.upcoming?
-        %span.pill.bg-sand-100.text-sand-600{ title: "Counts towards balances from #{expense.spent_on.strftime('%-d %b %Y')}" } Upcoming
-      - if expense.personal?
-        %span.pill.bg-ink-200.text-ink-500 Just you
-    %span.flex.items-center.text-xs.text-ink-500{ class: "gap-1.5 mt-0.5" }
-      - if expense.group
-        %span.truncate= expense.group.name
-        %span ·
-      %span.truncate= expense.paid_by_label
-      - if expense.indicative_rate?
-        %span ·
-        %span.text-sand-600{ title: "Converted at an estimated rate until you settle up" } est. rate
+    %span.block.truncate.font-medium{ class: expense.voided? ? "text-ink-400 line-through" : "text-ink-900" }= expense.description
+    %span.mt-0.5.block.truncate.text-xs.text-ink-500
+      - if status
+        %span.font-medium{ class: status.last }= status.first
+        = " · " if details.any?
+      = details.join(" · ")
 
   -# Your position first, the total second: the question is almost always
   -# "what did this cost me?", not "what did it cost".
-  %span.shrink-0.text-right
+  %span.shrink-0.whitespace-nowrap.text-right
     - if expense.personal? || !involved
       %span.block.font-semibold.tnum{ class: expense.voided? ? "text-ink-400" : "text-ink-900" }= expense.amount.format
       - unless involved
