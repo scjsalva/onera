@@ -259,4 +259,21 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert Group.exists?(@group.id)
     assert @group.reload.archived?
   end
+
+  test "the conversion preview matches what is saved, fees and date included" do
+    on = 5.days.ago.to_date
+    ExchangeRate.create!(base_currency_code: "USD", quote_currency_code: "PHP", rate_date: on, rate: 50, source: "manual")
+    ExchangeRate.create!(base_currency_code: "USD", quote_currency_code: "PHP", rate_date: Date.current, rate: 60, source: "manual")
+    sign_in_as @john
+    form = { group_id: @group.id, amount: "100", currency_code: "USD", split_method: "equal", spent_on: on.to_s,
+             participants: [ { user_id: @john.id }, { user_id: @alice.id } ], payers: [ { user_id: @john.id, amount: "100" } ],
+             fees: [ { amount: "10" } ] }
+
+    post api_split_previews_path, params: form, as: :json
+    preview = response.parsed_body.dig("conversion", "amount", "minor")
+    post expenses_path, params: { expense: form.merge(description: "Taxi") }
+
+    assert_equal 550_000, preview
+    assert_equal preview, Expense.find_by!(description: "Taxi").base_amount_minor
+  end
 end

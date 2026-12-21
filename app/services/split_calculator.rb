@@ -35,6 +35,8 @@ class SplitCalculator
     when "shares"     then shares_split
     else failure("#{split_method.inspect} is not a supported split method")
     end
+  rescue ArgumentError
+    failure("Use plain numbers for each person, like 25 or 12.5")
   end
 
   private
@@ -81,7 +83,9 @@ class SplitCalculator
     MinorUnitAllocator.allocate(total_minor:, weights: weighted)
   end
 
-  def decimal(value) = value.is_a?(BigDecimal) ? value : BigDecimal(value.presence.to_s.presence || "0")
+  # Thousands separators are allowed, as they are in amounts; anything else
+  # that isn't a number raises and is reported.
+  def decimal(value) = value.is_a?(BigDecimal) ? value : BigDecimal(value.to_s.delete(", ").presence || "0")
 
   def format_number(value) = value.frac.zero? ? value.to_i.to_s : value.to_s("F")
 

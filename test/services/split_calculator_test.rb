@@ -130,4 +130,15 @@ class SplitCalculatorTest < ActiveSupport::TestCase
 
     assert_equal 1_000_003, result.allocations.values.sum
   end
+
+  test "text that isn't a number is reported rather than raised" do
+    result = split(10_000, "percentage", people("50%", "50"))
+
+    refute result.valid?
+    assert_match(/plain numbers/, result.errors.first)
+  end
+
+  test "thousands separators are allowed in exact amounts" do
+    assert_equal({ 1 => 100_000, 2 => 50_000 }, split(150_000, "fixed", people("1,000", "500")).allocations)
+  end
 end
