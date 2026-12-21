@@ -27,7 +27,7 @@ module Api
         errors: (result.errors + [ payer_error ]).compact,
         total: money_json(total),
         splits: splits.map { |user_id, minor| { user_id:, **money_json(MoneyAmount.new(minor, currency)) } },
-        conversion: conversion_json(total, currency, target),
+        conversion: conversion_json(MoneyAmount.new(total.minor + fees(currency).sum { it[:amount_minor] }, currency), currency, target),
         budgets: budget_previews(own_share(group, total, splits, currency), currency)
       }
     end
@@ -38,6 +38,8 @@ module Api
       params.permit(:group_id, :amount, :currency_code, :split_method, :spent_on, :terms, :budgets,
                     participants: %i[user_id split_value], payers: %i[user_id amount], fees: %i[user_id amount])
     end
+
+    def spent_on = (Date.parse(preview_params[:spent_on].to_s) rescue Date.current)
 
     def fees(currency)
       rows(preview_params[:fees]).filter_map do |row|
@@ -95,7 +97,7 @@ module Api
     def budget_previews(share_minor, currency)
       return [] if preview_params[:budgets].blank?
 
-      on = Date.parse(preview_params[:spent_on].to_s) rescue Date.current
+      on = spent_on
       group_budget = current_user.groups.find_by(id: preview_params[:group_id])&.budget
       [ group_budget, *current_user.budgets.includes(:currency).order(:name) ].compact.filter_map do |budget|
         standing = BudgetSpend.new(budget, on:).standing_for(current_user)
@@ -115,7 +117,7 @@ module Api
     def conversion_json(total, currency, target)
       return { applicable: false } if currency.code == target.code || total.minor.zero?
 
-      converted = CurrencyConverter.call(amount_minor: total.minor, from: currency, to: target)
+      converted = CurrencyConverter.call(amount_minor: total.minor, from: currency, to: target, on: spent_on)
       {
         applicable: true,
         estimated: true,
