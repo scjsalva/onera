@@ -31,10 +31,11 @@ class ExpenseWriter
   # A group's currency governs its expenses. Outside a group there is no group
   # currency, so the owner's own primary currency takes over.
   def base_currency
-    @base_currency ||= if kept_lock? then locked_expense.base_currency
-                       elsif group then group.base_currency
-                       else owner.preferred_currency
-                       end
+    @base_currency ||=
+      if kept_lock? then locked_expense.base_currency
+      elsif group then group.base_currency
+      else owner.preferred_currency
+      end
   end
 
   def amount_minor
