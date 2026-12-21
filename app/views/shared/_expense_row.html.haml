@@ -27,6 +27,11 @@
         %span.block.text-xs.text-ink-400 not involved
     - elsif expense.voided?
       %span.block.font-semibold.text-ink-400.tnum= expense.amount.format
+    - elsif (expense.held? || expense.upcoming?) && !net.zero?
+      -# Not owed yet, so not in red or green: it doesn't count until it's
+      -# released or due.
+      %span.block.font-semibold.text-ink-500.tnum= "#{'+' if net.positive?}#{net.format}"
+      %span.block.text-xs.text-ink-400= "#{net.positive? ? "you'd lend" : "you'd owe"} · #{expense.amount.format}"
     - elsif net.positive?
       %span.block.font-semibold.text-positive-600.tnum= "+#{net.format}"
       %span.block.text-xs.text-ink-400= "you lent · #{expense.amount.format}"
