@@ -126,10 +126,7 @@ class Consolidation
     MoneyAmount.new(lines.sum { |line| line.converted_minor.to_i }, target_currency)
   end
 
-  private
-
-  attr_reader :group, :calculator
-
+  # A signed amount in one of the group's currencies, in the target currency.
   def convert(minor, currency)
     return minor if minor.zero? || currency.code == target_currency.code
 
@@ -141,6 +138,10 @@ class Consolidation
       amount_minor: minor.abs, from: currency, to: target_currency, rate:
     ).amount_minor
   end
+
+  private
+
+  attr_reader :group, :calculator
 
   def provider_rate(currency)
     ExchangeRateProvider.new(from: currency, to: target_currency).rate

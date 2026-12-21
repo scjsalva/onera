@@ -17,6 +17,11 @@ class SettleUpsController < ApplicationController
     @pending_rates = RateLocker.pending_for(@group, target_currency: @target_currency)
     @consolidation = @calculator.consolidated(@target_currency, rates: submitted_rates)
     @active_currencies = @calculator.currencies.select { |currency| @calculator.active_in?(currency.code) }
+
+    respond_to do |format|
+      format.html
+      format.json { render json: helpers.consolidated_json(@calculator, @consolidation) }
+    end
   end
 
   def create

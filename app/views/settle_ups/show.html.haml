@@ -9,21 +9,11 @@
                    {
                      currency: CurrencyPresenter.new(currency).as_json,
                      debts: @calculator.simplified_debts(currency).map { |d| debt_json(d) },
-                     locked: @consolidation.locked?(currency)
+                     locked: @consolidation.locked?(currency),
+                     breakdown: currency_breakdown(@calculator, currency)
                    }
                  }),
-                 consolidated: vue_json({
-                   estimated: @consolidation.estimated?,
-                   missing_rates: @consolidation.missing_rates.map(&:code),
-                   target: CurrencyPresenter.new(@target_currency).as_json,
-                   lines: @consolidation.lines.map { |line|
-                     { currency: CurrencyPresenter.new(line.currency).as_json,
-                       rate: line.rate&.to_s("F"), locked: line.locked?,
-                       source: MoneyAmount.new(line.source_total_minor, line.currency).format,
-                       converted: line.converted_minor && MoneyAmount.new(line.converted_minor, @target_currency).format }
-                   },
-                   transfers: @consolidation.suggested_transfers.map { |d| debt_json(d) }
-                 }),
+                 consolidated: vue_json(consolidated_json(@calculator, @consolidation)),
                  "settle-path" => group_settle_up_path(@group),
                  "record-path" => new_group_settlement_path(@group),
                  "reload-path" => group_settle_up_path(@group) }
