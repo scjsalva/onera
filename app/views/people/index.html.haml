@@ -39,19 +39,21 @@
     - if @friends.any?
       %ul.card.divide-y.divide-ink-200.overflow-hidden{ data: { reveal_group: true } }
         - @friends.each do |person|
-          - line = @debts[person.id]
+          - lines = @debts[person.id] || []
           %li.flex.items-center.gap-3.px-4.py-3{ data: { reveal: true } }
             = avatar_tag(person)
             %span.min-w-0.flex-1
               %span.block.truncate.font-medium.text-ink-900= person.name
               %span.block.truncate.text-xs.text-ink-500
-                - if line
-                  - mine = line.from_user.id == current_user.id
-                  %span{ class: mine ? "text-negative-600" : "text-positive-600" }
-                    = mine ? "you owe #{line.amount.format}" : "owes you #{line.amount.format}"
+                - if lines.any?
+                  - lines.each_with_index do |line, index|
+                    - mine = line.from_user.id == current_user.id
+                    = " · " if index.positive?
+                    %span{ class: mine ? "text-negative-600" : "text-positive-600" }
+                      = mine ? "you owe #{line.amount.format}" : "owes you #{line.amount.format}"
                 - else
                   = "@#{person.username}"
-            - if line
+            - if (line = lines.first)
               - mine = line.from_user.id == current_user.id
               = link_to icon_label("cash", mine ? "Pay" : "Record"),
                         new_settlement_path(payer_id: line.from_user.id, recipient_id: line.to_user.id,

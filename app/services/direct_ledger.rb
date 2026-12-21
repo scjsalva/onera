@@ -19,6 +19,7 @@ class DirectLedger
     @expenses ||= Expense.counted.personal
                          .where(id: ExpenseSplit.where(user_id: @user.id).select(:expense_id))
                          .or(Expense.counted.personal.where(owner_id: @user.id))
+                         .or(Expense.counted.personal.where(id: ExpensePayer.where(user_id: @user.id).select(:expense_id)))
                          .includes(:expense_payers, :expense_splits, :currency)
   end
 
@@ -65,9 +66,10 @@ class DirectLedger
     @debts_for_me ||= debts.select { |d| [ d.from_user.id, d.to_user.id ].include?(@user.id) }
   end
 
-  # Indexed by the other person, which is how the People page reads it.
+  # Grouped by the other person, one debt per currency, which is how the
+  # People page reads it.
   def debts_by_person
-    @debts_by_person ||= debts_for_me.index_by { |d| d.from_user.id == @user.id ? d.to_user.id : d.from_user.id }
+    @debts_by_person ||= debts_for_me.group_by { |d| d.from_user.id == @user.id ? d.to_user.id : d.from_user.id }
   end
 
   def spend_minor_by_currency

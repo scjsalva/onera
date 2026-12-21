@@ -120,7 +120,7 @@ class DirectLedgerTest < ActiveSupport::TestCase
 
     by_person = DirectLedger.new(@a).debts_by_person
 
-    assert_equal 25_000, by_person[@b.id].amount_minor
+    assert_equal 25_000, by_person[@b.id].sole.amount_minor
     assert_nil by_person[@c.id]
   end
 
@@ -140,5 +140,23 @@ class DirectLedgerTest < ActiveSupport::TestCase
     assert_equal 1, debts.size
     assert_equal @b, debts.first.from_user
     assert_equal 1, debts.first.amount_minor
+  end
+
+  test "a debt in each currency is kept per person" do
+    direct(owner: @a, with: @b)
+    direct(owner: @a, with: @b, amount: "20", currency: "SGD")
+
+    assert_equal %w[PHP SGD], DirectLedger.new(@a).debts_by_person[@b.id].map { it.currency.code }.sort
+  end
+
+  test "someone who only paid sees what they are owed" do
+    result = ExpenseCreator.call(owner: @b, actor: @b, params: {
+      description: "Paid for Ben", currency_code: "PHP", amount: "500", spent_on: Date.current, split_method: "equal",
+      payers: [ { user_id: @a.id, amount: "500" } ], participants: [ { user_id: @b.id } ]
+    })
+    assert result.success?, result.errors.join(", ")
+
+    debt = DirectLedger.new(@a).debts_for_me.sole
+    assert_equal [ @b, @a, 50_000 ], [ debt.from_user, debt.to_user, debt.amount_minor ]
   end
 end

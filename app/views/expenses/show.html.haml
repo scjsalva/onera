@@ -45,8 +45,10 @@
         %p.mt-1.text-xs.text-ink-500
           - if @expense.rate_locked?
             Locked at #{@expense.exchange_rate.to_s("F")} on #{@expense.rate_locked_at.to_date.strftime("%-d %b %Y")}. This is the rate the money follows.
-          - else
+          - elsif @expense.group
             Estimated at #{@expense.exchange_rate.to_s("F")}. The rate that counts is set when the group settles up.
+          - else
+            Estimated at #{@expense.exchange_rate.to_s("F")}, for reference. What you owe each other stays in #{@expense.currency_code}.
 
     - if @expense.notes.present?
       %p.mt-4.whitespace-pre-line.text-sm.text-ink-600= @expense.notes
