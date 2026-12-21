@@ -1,5 +1,6 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import http from '@/lib/http';
 import AppIcon from './AppIcon.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import AvatarBubble from './AvatarBubble.vue';
@@ -29,21 +30,21 @@ const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value)
 const group = parse(props.group);
 const currencyList = parse(props.currencies);
 const buckets = parse(props.perCurrency);
-const summary = parse(props.consolidated);
+const summary = ref(parse(props.consolidated));
 
 const mode = ref(buckets.length > 1 ? 'each' : 'one');
 const target = ref(props.targetCurrency);
 const confirming = ref(false);
 
 // Rates start at whatever the server suggested and are the user's to change.
-const rates = reactive(Object.fromEntries(summary.lines.map((line) => [line.currency.code, line.rate])));
+const rates = reactive(Object.fromEntries(summary.value.lines.map((line) => [line.currency.code, line.rate])));
 
 const modes = [
   { value: 'each', label: 'Each currency' },
   { value: 'one', label: 'One currency' },
 ];
 
-const foreignLines = computed(() => summary.lines.filter((line) => line.currency.code !== target.value));
+const foreignLines = computed(() => summary.value.lines.filter((line) => line.currency.code !== target.value));
 const anyUnlocked = computed(() => foreignLines.value.some((line) => !line.locked));
 
 // A brand new database has no rates in it at all, so a rate the server could
@@ -69,6 +70,30 @@ function previewFor(line) {
     maximumFractionDigits: targetCurrency?.exponent ?? 2,
   })}`;
 }
+
+// A typed rate changes who pays what, so the payments are worked out again by
+// the server - the same code that will write them - rather than guessed here.
+let rateTimer;
+watch(rates, () => {
+  clearTimeout(rateTimer);
+  if (needsRate.value.length) return;
+  rateTimer = setTimeout(async () => {
+    const params = { currency: target.value };
+    foreignLines.value.filter((line) => !line.locked).forEach((line) => {
+      params[`rates[${line.currency.code}]`] = rates[line.currency.code];
+    });
+    try {
+      const { data } = await http.get(`${props.reloadPath}.json`, { params });
+      summary.value = data;
+    } catch {
+      // The figures stay as they were; locking recomputes them anyway.
+    }
+  }, 400);
+});
+
+// Which payment is open to show what it's made of.
+const expanded = ref(null);
+const toggle = (key) => (expanded.value = expanded.value === key ? null : key);
 
 // Changing the target currency needs the server to re-derive the balances.
 function changeTarget(code) {
@@ -106,14 +131,36 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           </div>
 
           <ul v-if="bucket.debts.length" class="divide-y divide-ink-100">
-            <li v-for="debt in bucket.debts" :key="`${debt.from.id}-${debt.to.id}`" class="flex items-center gap-2 px-4 py-3">
-              <AvatarBubble :user="debt.from" size="xs" />
-              <span class="min-w-0 flex-1 truncate text-sm">
-                <span class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}</span>
-                <span class="text-ink-400"> pays </span>
-                <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
-              </span>
-              <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
+            <li v-for="debt in bucket.debts" :key="`${debt.from.id}-${debt.to.id}`">
+              <button
+                type="button"
+                class="press flex w-full items-center gap-2 px-4 py-3 text-left"
+                :aria-expanded="expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}`"
+                @click="toggle(`${bucket.currency.code}-${debt.from.id}-${debt.to.id}`)"
+              >
+                <AvatarBubble :user="debt.from" size="xs" />
+                <span class="min-w-0 flex-1 truncate text-sm">
+                  <span class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}</span>
+                  <span class="text-ink-400"> pays </span>
+                  <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
+                </span>
+                <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
+                <AppIcon name="chevron-down" class="shrink-0 text-ink-400 transition" :class="{ 'rotate-180': expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}` }" />
+              </button>
+              <div
+                v-if="expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}` && bucket.breakdown[debt.from.id]"
+                class="space-y-1 bg-ink-50 px-4 py-3 text-xs text-ink-600"
+              >
+                <p class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}'s balance in {{ bucket.currency.code }}</p>
+                <p v-for="(pair, index) in bucket.breakdown[debt.from.id].pairs" :key="index" class="flex justify-between gap-3">
+                  <span>{{ pair.owes ? `Owes ${pair.name}` : `Owed by ${pair.name}` }}</span>
+                  <span class="tnum">{{ pair.formatted }}</span>
+                </p>
+                <p class="flex justify-between gap-3 border-t border-ink-200 pt-1 font-medium text-ink-900">
+                  <span>Balance</span><span class="tnum">{{ bucket.breakdown[debt.from.id].total }}</span>
+                </p>
+                <p class="pt-1 text-ink-500">Paid in as few payments as possible, so it may go to someone other than who it's owed to. Everyone still ends up square.</p>
+              </div>
             </li>
           </ul>
           <p v-else class="px-4 py-4 text-sm text-ink-500">Nothing outstanding in {{ bucket.currency.code }}.</p>
@@ -181,14 +228,45 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
             </p>
           </div>
           <ul class="divide-y divide-ink-100">
-            <li v-for="debt in summary.transfers" :key="`${debt.from.id}-${debt.to.id}`" class="flex items-center gap-2 px-4 py-3">
-              <AvatarBubble :user="debt.from" size="xs" />
-              <span class="min-w-0 flex-1 truncate text-sm">
-                <span class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}</span>
-                <span class="text-ink-400"> pays </span>
-                <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
-              </span>
-              <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
+            <li v-for="debt in summary.transfers" :key="`${debt.from.id}-${debt.to.id}`">
+              <button
+                type="button"
+                class="press flex w-full items-center gap-2 px-4 py-3 text-left"
+                :aria-expanded="expanded === `one-${debt.from.id}-${debt.to.id}`"
+                @click="toggle(`one-${debt.from.id}-${debt.to.id}`)"
+              >
+                <AvatarBubble :user="debt.from" size="xs" />
+                <span class="min-w-0 flex-1 truncate text-sm">
+                  <span class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}</span>
+                  <span class="text-ink-400"> pays </span>
+                  <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
+                </span>
+                <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
+                <AppIcon name="chevron-down" class="shrink-0 text-ink-400 transition" :class="{ 'rotate-180': expanded === `one-${debt.from.id}-${debt.to.id}` }" />
+              </button>
+              <div
+                v-if="expanded === `one-${debt.from.id}-${debt.to.id}` && summary.breakdown[debt.from.id]"
+                class="space-y-2 bg-ink-50 px-4 py-3 text-xs text-ink-600"
+              >
+                <p class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}'s balance in {{ target }}</p>
+                <div v-for="line in summary.breakdown[debt.from.id].lines" :key="line.currency" class="space-y-0.5">
+                  <p v-for="(pair, index) in line.pairs" :key="index" class="flex justify-between gap-3">
+                    <span>{{ pair.owes ? `Owes ${pair.name}` : `Owed by ${pair.name}` }}</span>
+                    <span class="tnum">{{ pair.formatted }}</span>
+                  </p>
+                  <p v-if="line.currency !== target" class="flex justify-between gap-3 text-ink-500">
+                    <span>{{ line.currency }} in {{ target }} at {{ rates[line.currency] }}</span>
+                    <span class="tnum">{{ line.converted }}</span>
+                  </p>
+                </div>
+                <p v-if="summary.breakdown[debt.from.id].rounding" class="flex justify-between gap-3 text-ink-500">
+                  <span>Rounding</span><span class="tnum">{{ summary.breakdown[debt.from.id].rounding }}</span>
+                </p>
+                <p class="flex justify-between gap-3 border-t border-ink-200 pt-1 font-medium text-ink-900">
+                  <span>Balance</span><span class="tnum">{{ summary.breakdown[debt.from.id].total }}</span>
+                </p>
+                <p class="text-ink-500">Paid in as few payments as possible, so it may go to someone other than who it's owed to. Everyone still ends up square.</p>
+              </div>
             </li>
           </ul>
         </section>
@@ -209,7 +287,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           <AppIcon name="lock" />
           Lock these rates
         </button>
-        <p v-else class="rounded-xl bg-positive-50 px-4 py-3 text-sm text-positive-700">
+        <p v-else-if="foreignLines.length" class="rounded-xl bg-positive-50 px-4 py-3 text-sm text-positive-700">
           Every currency in this group is already locked to {{ target }}.
         </p>
 
