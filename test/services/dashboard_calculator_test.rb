@@ -171,4 +171,19 @@ class DashboardCalculatorTest < ActiveSupport::TestCase
                dashboard.spend_by_category.sum { it.last.minor }, dashboard.spend_by_month.sum { it.last.minor } ]
     assert_equal [ 500_000 ] * 4, totals.map { it.try(:minor) || it }
   end
+
+  test "a debt in a currency with no rate is named, not counted as nothing or crashed on" do
+    add_expense(group: @trip, actor: @alice, amount: "10000", currency_code: "KRW",
+                payers: [ { user_id: @alice.id, amount: "10000" } ], participants: [ @john, @alice ].map { |u| { user_id: u.id } })
+    Friendship.request(from: @john, to: @bob).accept!
+    ExpenseCreator.call(owner: @bob, actor: @bob, params: {
+      description: "Sushi", currency_code: "JPY", amount: "1000", spent_on: Date.current, split_method: "equal",
+      payers: [ { user_id: @bob.id, amount: "1000" } ], participants: [ @john, @bob ].map { |u| { user_id: u.id } }
+    })
+    ExchangeRate.where(base_currency_code: %w[KRW JPY]).or(ExchangeRate.where(quote_currency_code: %w[KRW JPY])).delete_all
+
+    board = dashboard
+    assert_empty board.counterparties
+    assert_equal %w[JPY KRW], board.unconvertible.to_a.sort
+  end
 end

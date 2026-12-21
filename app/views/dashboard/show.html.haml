@@ -36,6 +36,10 @@
           %span
             Mixed currencies, converted at today's estimate. Lock the rates when you settle up.
 
+  - if @dashboard.unconvertible.any?
+    %p.rounded-xl.bg-sand-50.px-4.py-3.text-sm.text-sand-600
+      = "Leaves out what's owed in #{@dashboard.unconvertible.to_a.sort.to_sentence} — no #{@dashboard.display_currency.code} rate on file yet."
+
   -# People, not groups: the question is usually "who do I owe?".
   - if @counterparties.any?
     %section

@@ -12,7 +12,9 @@
   .mt-4.flex.items-end.justify-between
     %div
       %p.stat-label
-        - if net.positive?
+        - if !summary.consolidation.convertible?
+          = "Needs a #{summary.consolidation.missing_rates.map(&:code).to_sentence} rate"
+        - elsif net.positive?
           You're owed
         - elsif net.negative?
           You owe

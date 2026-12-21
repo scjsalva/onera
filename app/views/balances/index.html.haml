@@ -10,6 +10,10 @@
       = render "shared/stat", label: "Net", money: @dashboard.net_balance, tone: :auto, sign: true,
                hint: (@dashboard.estimated? ? "Includes estimated conversions" : nil)
 
+  - if @dashboard.unconvertible.any?
+    %p.rounded-xl.bg-sand-50.px-4.py-3.text-sm.text-sand-600
+      = "Leaves out what's owed in #{@dashboard.unconvertible.to_a.sort.to_sentence} — no #{@dashboard.display_currency.code} rate on file yet."
+
   - if @counterparties.any?
     %section
       %h2.mb-2.text-sm.font-semibold.text-ink-900 By person
@@ -27,5 +31,8 @@
             %span.min-w-0.flex-1
               %span.block.truncate.font-medium.text-ink-900= summary.group.name
               %span.text-xs.text-ink-500= summary.group.base_currency_code
-            %span.shrink-0.font-semibold.tnum{ class: summary.net.positive? ? "text-positive-600" : (summary.net.negative? ? "text-negative-600" : "text-ink-400") }
-              = summary.net.format(sign: true)
+            - if summary.consolidation.convertible?
+              %span.shrink-0.font-semibold.tnum{ class: summary.net.positive? ? "text-positive-600" : (summary.net.negative? ? "text-negative-600" : "text-ink-400") }
+                = summary.net.format(sign: true)
+            - else
+              %span.shrink-0.text-xs.text-sand-600= "Needs a #{summary.consolidation.missing_rates.map(&:code).to_sentence} rate"
