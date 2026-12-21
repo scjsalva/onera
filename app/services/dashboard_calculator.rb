@@ -83,29 +83,25 @@ class DashboardCalculator
     end
   end
 
-  # Group activity plus the person's own ungrouped spending.
-  def total_spend
-    MoneyAmount.new(group_summaries.sum { |s| s.total_spend.minor } + personal_spend_minor, display_currency)
+  # Where your money went: every counted expense you paid towards or share,
+  # in any group you have been in (archived ones too) or in none. Every figure
+  # below is built from these, each at its own stored conversion, so the
+  # totals and the charts agree with each other.
+  def spending
+    Expense.counted.where(group_id: all_group_ids).or(Expense.counted.personal).involving(user.id)
   end
 
+  def total_spend = in_display(spending.group(:base_currency_code).sum(:base_amount_minor))
+  def personal_spend = in_display(spending.personal.group(:base_currency_code).sum(:base_amount_minor))
+
   def total_paid
-    MoneyAmount.new(group_summaries.sum(&:paid_minor) + personal_spend_minor, display_currency)
+    in_display(ExpensePayer.joins(:expense).merge(spending).where(user_id: user.id)
+                           .group("expenses.base_currency_code").sum(:base_amount_minor))
   end
 
   def total_share
-    MoneyAmount.new(group_summaries.sum(&:share_minor) + personal_spend_minor, display_currency)
-  end
-
-  def personal_spend
-    MoneyAmount.new(personal_spend_minor, display_currency)
-  end
-
-  # Expenses with no group that this person is on, whether they own them or
-  # are only sharing them.
-  def personal_expenses
-    Expense.counted.personal
-           .where(owner_id: user.id)
-           .or(Expense.counted.personal.where(id: ExpenseSplit.where(user_id: user.id).select(:expense_id)))
+    in_display(ExpenseSplit.joins(:expense).merge(spending).where(user_id: user.id)
+                           .group("expenses.base_currency_code").sum(:base_amount_minor))
   end
 
   def direct_ledger = @direct_ledger ||= DirectLedger.new(user)
@@ -189,15 +185,17 @@ class DashboardCalculator
 
   # Spending by group, by category and by month, in the display currency.
   def spend_by_group
-    group_summaries.map { |summary| [ summary.group, summary.total_spend ] }
-                   .reject { |(_, total)| total.zero? }
-                   .sort_by { |(_, total)| -total.minor }
+    groups = Group.where(id: all_group_ids).index_by(&:id)
+    rows = spending.where.not(group_id: nil).group(:group_id, :base_currency_code).sum(:base_amount_minor)
+
+    aggregate_by(rows) { |group_id, _| groups[group_id] }
+      .sort_by { |(_, total)| -total.minor }
   end
 
   def spend_by_category(filter: ExpenseFilter.new)
-    rows = ExpenseQuery.new(visible_expenses.unheld.arrived.involving(user.id), filter:).call
-                       .group("categories.name", "expenses.currency_code")
-                       .sum("expenses.amount_minor")
+    rows = ExpenseQuery.new(spending, filter:).call
+                       .group("categories.name", "expenses.base_currency_code")
+                       .sum("expenses.base_amount_minor")
 
     aggregate_by(rows) { |name, _| name || "Uncategorised" }
       .sort_by { |(_, total)| -total.minor }
@@ -205,9 +203,9 @@ class DashboardCalculator
 
   def spend_by_month(months: 6, filter: ExpenseFilter.new)
     start = months.months.ago.beginning_of_month.to_date
-    rows = ExpenseQuery.new(visible_expenses.unheld.arrived.involving(user.id).where(spent_on: start..), filter:).call
-                       .group(Arel.sql("date_trunc('month', expenses.spent_on)"), "expenses.currency_code")
-                       .sum("expenses.amount_minor")
+    rows = ExpenseQuery.new(spending.where(spent_on: start..), filter:).call
+                       .group(Arel.sql("date_trunc('month', expenses.spent_on)"), "expenses.base_currency_code")
+                       .sum("expenses.base_amount_minor")
 
     buckets = aggregate_by(rows) { |month, _| month.to_date.beginning_of_month }
     (0...months).map { |offset| (months - 1 - offset).months.ago.beginning_of_month.to_date }
@@ -220,9 +218,9 @@ class DashboardCalculator
 
   private
 
-  def personal_spend_minor
-    @personal_spend_minor ||= personal_expenses.group(:currency_code).sum(:amount_minor)
-                                               .sum { |code, minor| convert_to_display(minor, code).to_i }
+  # { currency_code => minor } folded into one display-currency amount.
+  def in_display(sums)
+    MoneyAmount.new(sums.sum { |code, minor| convert_to_display(minor, code).to_i }, display_currency)
   end
 
   # Nil when there is no rate to convert with. A fresh database has no rates in

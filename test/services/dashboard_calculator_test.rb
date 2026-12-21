@@ -149,4 +149,26 @@ class DashboardCalculatorTest < ActiveSupport::TestCase
   test "spend by month always returns the full window, gaps included" do
     assert_equal 6, dashboard.spend_by_month(months: 6).size
   end
+
+  test "a friend's expense counts what you paid and your share, not its whole amount" do
+    Friendship.request(from: @john, to: @alice).accept!
+    ExpenseCreator.call(owner: @alice, actor: @alice, params: {
+      description: "Dinner", currency_code: "PHP", amount: "1000", spent_on: Date.current, split_method: "equal",
+      payers: [ { user_id: @alice.id, amount: "1000" } ], participants: [ @john, @alice ].map { |u| { user_id: u.id } }
+    })
+
+    assert_equal [ 0, 50_000, 100_000 ], [ dashboard.total_paid.minor, dashboard.total_share.minor, dashboard.personal_spend.minor ]
+    assert_equal 100_000, dashboard.spend_by_category.sum { |(_, total)| total.minor }
+  end
+
+  test "the charts and the totals agree on locked rates and archived groups" do
+    add_expense(group: @trip, actor: @john, amount: "100", currency_code: "USD",
+                payers: [ { user_id: @john.id, amount: "100" } ], participants: [ @john, @alice ].map { |u| { user_id: u.id } })
+    RateLocker.call(group: @trip, actor: @john, rates: { "USD" => "50" })
+    @trip.update!(archived_at: Time.current)
+
+    totals = [ dashboard.total_spend, dashboard.spend_by_group.sum { it.last.minor },
+               dashboard.spend_by_category.sum { it.last.minor }, dashboard.spend_by_month.sum { it.last.minor } ]
+    assert_equal [ 500_000 ] * 4, totals.map { it.try(:minor) || it }
+  end
 end
