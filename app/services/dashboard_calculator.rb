@@ -124,6 +124,13 @@ class DashboardCalculator
         summary.calculator.currencies.each do |currency|
           next unless summary.calculator.active_in?(currency.code)
 
+          # Without a rate the debt can't be added up, and counting it as zero
+          # would hide it - it's left out and named instead.
+          if summary.consolidation.rate_for(currency).nil?
+            unconvertible << currency.code
+            next
+          end
+
           summary.calculator.pairwise_debts(currency).each do |debt|
             amount = summary.consolidation.send(:convert, debt.amount_minor, currency)
             next if amount.zero?
@@ -143,7 +150,7 @@ class DashboardCalculator
       # summary, so they are folded in here or they would be invisible.
       direct_ledger.debts_for_me.each do |debt|
         amount = convert_to_display(debt.amount_minor, debt.currency.code)
-        next if amount.zero?
+        next if amount.nil? || amount.zero?
 
         other, signed = debt.from_user.id == user.id ? [ debt.to_user, -amount ] : [ debt.from_user, amount ]
         totals[other.id] += signed
