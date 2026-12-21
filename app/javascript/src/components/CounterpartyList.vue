@@ -11,6 +11,15 @@ const props = defineProps({
 const rows = typeof props.people === 'string' ? JSON.parse(props.people) : props.people;
 const expanded = ref(null);
 
+// "2 groups", "1 group and direct", "direct": a debt outside any group is not a group.
+function where(breakdown) {
+  const groups = breakdown.filter((line) => !line.direct).length;
+  const parts = [];
+  if (groups) parts.push(`${groups} ${groups === 1 ? 'group' : 'groups'}`);
+  if (breakdown.some((line) => line.direct)) parts.push('direct');
+  return parts.join(' and ');
+}
+
 function toggle(id) {
   expanded.value = expanded.value === id ? null : id;
 }
@@ -29,7 +38,7 @@ function toggle(id) {
           <span class="block truncate font-medium text-ink-900">{{ person.name }}</span>
           <span class="text-xs text-ink-500">
             {{ person.net_minor > 0 ? 'owes you' : 'you owe' }}
-            · {{ person.breakdown.length }} {{ person.breakdown.length === 1 ? 'group' : 'groups' }}
+            · {{ where(person.breakdown) }}
           </span>
         </span>
         <span

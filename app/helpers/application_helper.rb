@@ -103,7 +103,7 @@ module ApplicationHelper
       net_minor: counterparty.net_minor,
       formatted: counterparty.net.format,
       breakdown: counterparty.breakdown.map do |line|
-        { group: line.group&.name || "Just the two of you",
+        { group: line.group&.name || "Just the two of you", direct: line.group.nil?,
           formatted: line.net.format(sign: true), minor: line.net_minor }
       end
     )
