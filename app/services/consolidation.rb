@@ -169,6 +169,14 @@ class Consolidation
     ).amount_minor
   end
 
+  # Who owes whom for one expense, in the target: [{ [debtor, payer] => minor },
+  # estimated?], or nil when there is no rate to convert it with.
+  def expense_pairs(expense)
+    figures = converted_figures(expense)
+    figures && [ pairs_from(figures[0], figures[1]), figures[2] ]
+  end
+
+
   private
 
   attr_reader :group, :calculator
@@ -194,14 +202,8 @@ class Consolidation
         book = books[expense.currency_code]
         totals[expense.currency_code] += payers.values.sum
         payers.each { |user_id, minor| book[:paid][user_id] += minor }
-        splits.each do |user_id, minor|
-          book[:share][user_id] += minor
-          next unless minor.positive?
-
-          MinorUnitAllocator.allocate(total_minor: minor, weights: payers.to_a).each do |payer_id, amount|
-            book[:pairs][[ user_id, payer_id ]] += amount unless payer_id == user_id || amount.zero?
-          end
-        end
+        splits.each { |user_id, minor| book[:share][user_id] += minor }
+        pairs_from(payers, splits).each { |pair, minor| book[:pairs][pair] += minor }
       end
 
       (@settlements || group.settlements.active.includes(:currency)).each do |settlement|
@@ -219,6 +221,17 @@ class Consolidation
       end
 
       { books:, totals:, unconverted:, estimated: }
+    end
+  end
+
+  # Every participant owes each payer in proportion to what that payer put in.
+  def pairs_from(payers, splits)
+    splits.each_with_object(Hash.new(0)) do |(user_id, minor), pairs|
+      next unless minor.positive?
+
+      MinorUnitAllocator.allocate(total_minor: minor, weights: payers.to_a).each do |payer_id, amount|
+        pairs[[ user_id, payer_id ]] += amount unless payer_id == user_id || amount.zero?
+      end
     end
   end
 

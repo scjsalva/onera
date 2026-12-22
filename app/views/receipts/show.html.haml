@@ -1,0 +1,56 @@
+- first = @other.name.split.first
+- owes_you = @receipt.total_minor >= 0
+- page_title "Receipt"
+- content_for :heading, "Receipt"
+- content_for :back_path, (@group ? group_path(@group) : balances_path)
+- money = ->(minor) { MoneyAmount.new(minor, @receipt.currency).format }
+
+.mx-auto.max-w-md.space-y-4
+  .card.overflow-hidden{ data: { reveal: true } }
+    .px-5.pt-6.pb-4.text-center
+      = avatar_tag(@other)
+      %p.mt-3.text-sm.text-ink-500
+        = owes_you ? "#{first} owes you" : "You owe #{first}"
+      %p.mt-1.text-3xl.font-bold.text-ink-900.tnum= money.(@receipt.total_minor.abs)
+      %p.mt-1.text-xs.text-ink-500
+        = @group ? @group.name : "Every group you share, and just the two of you"
+        = "· #{Date.current.strftime('%-d %b %Y')}"
+
+    - if @receipt.empty?
+      %p.border-t.border-dashed.border-ink-200.px-5.py-6.text-center.text-sm.text-ink-500 Nothing between you.
+    - else
+      - [ [ "Charges", owes_you ? "What #{first} owes you for" : "What you owe #{first} for", owes_you ? @receipt.charges : @receipt.deductions ],
+          [ "Deductions", "Already paid, or owed the other way", owes_you ? @receipt.deductions : @receipt.charges ] ].each do |title, hint, lines|
+        - next if lines.empty?
+        %section.border-t.border-dashed.border-ink-200.px-5.py-4
+          %h2.text-xs.font-semibold.uppercase.tracking-wide.text-ink-500= title
+          %p.text-xs.text-ink-400= hint
+          %ul.mt-2.space-y-2
+            - lines.each do |line|
+              %li.flex.items-baseline.gap-3.text-sm
+                %span.w-12.shrink-0.text-xs.text-ink-500.tnum= line.date.strftime("%-d %b")
+                %span.min-w-0.flex-1
+                  - if line.expense
+                    = link_to line.description, expense_path(line.expense), class: "block truncate text-ink-900"
+                  - else
+                    %span.block.truncate.text-ink-900= line.description
+                  - if line.place && !@receipt.group_scoped?
+                    %span.block.truncate.text-xs.text-ink-500= line.place
+                %span.shrink-0.text-ink-900.tnum
+                  = money.(line.minor)
+                  - if line.estimated?
+                    %span.text-xs.text-sand-600 est.
+          %p.mt-2.flex.justify-between.text-xs.text-ink-500
+            %span Subtotal
+            %span.tnum= money.(lines.sum(&:minor))
+
+      .flex.items-baseline.justify-between.border-t-2.border-ink-900.px-5.py-4
+        %span.font-semibold.text-ink-900 Total
+        %span.text-lg.font-bold.text-ink-900.tnum= money.(@receipt.total_minor.abs)
+
+  - if @receipt.estimated?
+    %p.px-1.text-xs.text-sand-600
+      Amounts marked est. are at today's rate. They're fixed once the expense is converted.
+  - if @receipt.missing.any?
+    %p.px-1.text-xs.text-sand-600
+      = "Leaves out what's in #{@receipt.missing.to_a.sort.to_sentence} — no #{@receipt.currency.code} rate on file yet."
