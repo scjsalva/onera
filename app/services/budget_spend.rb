@@ -82,6 +82,9 @@ class BudgetSpend
     counted.sum { |split, minor| ids.include?(split.expense_id) ? minor : 0 }
   end
 
+  # One person's counted shares, each in the budget's currency.
+  def counted_for(user) = counted.select { |split, _| split.user_id == user.id }
+
   # Currencies left out because nothing could convert them yet.
   def unconvertible = @unconvertible ||= Set.new
 

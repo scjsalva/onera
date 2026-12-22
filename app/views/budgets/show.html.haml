@@ -11,7 +11,9 @@
     - if standing
       %p.mt-2.text-3xl.font-bold.tracking-tight.tnum{ class: standing.over? ? "text-negative-600" : "text-ink-900" }
         = standing.over? ? standing.left.abs.format : standing.left.format
-      %p.text-sm.text-ink-500= standing.over? ? "over budget" : "left to spend"
+      %p.flex.items-center.gap-1.text-sm.text-ink-500
+        = standing.over? ? "over budget" : "left to spend"
+        %breakdown-info{ breakdown: vue_json(budget_breakdown_json(@spend, standing)), label: "How this was worked out" }
       .mt-4.h-2.overflow-hidden.rounded-full.bg-ink-200
         .h-full.rounded-full{ class: budget_bar_class(standing), style: "width: #{[ standing.used_ratio, 1 ].min * 100}%" }
       .mt-4.grid.grid-cols-3.gap-3.text-sm

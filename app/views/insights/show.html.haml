@@ -4,11 +4,14 @@
 .space-y-5
   %section.card.card-pad{ data: { reveal: true } }
     .grid.grid-cols-2.gap-4
-      = render "shared/stat", label: "You paid", money: @dashboard.total_paid
-      = render "shared/stat", label: "Your share", money: @dashboard.total_share
+      = render "shared/stat", label: "You paid", money: @dashboard.total_paid,
+               info: place_breakdown_json("What you paid", @dashboard.paid_by_place, @dashboard.total_paid, @dashboard)
+      = render "shared/stat", label: "Your share", money: @dashboard.total_share,
+               info: place_breakdown_json("Your share", @dashboard.share_by_place, @dashboard.total_share, @dashboard)
     .mt-4.border-t.border-ink-100.pt-4.grid.grid-cols-2.gap-4
       = render "shared/stat", label: "Outside groups", money: @dashboard.personal_spend, tone: :muted, size: :base
-      = render "shared/stat", label: "In total", money: @dashboard.total_spend, tone: :muted, size: :base
+      = render "shared/stat", label: "In total", money: @dashboard.total_spend, tone: :muted, size: :base,
+               info: place_breakdown_json("Spent in total", @dashboard.spend_by_place, @dashboard.total_spend, @dashboard)
 
   - if @dashboard.unconvertible.any?
     %p.flex.items-start.gap-2.rounded-xl.bg-sand-50.px-4.py-3.text-xs.text-sand-600{ data: { reveal: true } }

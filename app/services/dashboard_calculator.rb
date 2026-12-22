@@ -186,6 +186,16 @@ class DashboardCalculator
       .sort_by { |(_, total)| -total.minor }
   end
 
+  # What a total is made of, per group and outside groups, largest first.
+  def paid_by_place = by_place(ExpensePayer.joins(:expense).merge(spending).where(user_id: user.id))
+  def share_by_place = by_place(ExpenseSplit.joins(:expense).merge(spending).where(user_id: user.id))
+  def spend_by_place = by_place(spending)
+
+  # Whether any of that spending is at an estimated rate.
+  def spending_estimated?
+    spending.where(rate_source: "indicative").or(spending.where.not(base_currency_code: display_currency.code)).exists?
+  end
+
   def spend_by_category(filter: ExpenseFilter.new)
     rows = ExpenseQuery.new(spending, filter:).call
                        .group("categories.name", "expenses.base_currency_code")
@@ -248,6 +258,13 @@ class DashboardCalculator
   end
 
   def currency_cache = @currency_cache ||= Currency.all.index_by(&:code)
+
+  def by_place(relation)
+    names = Group.where(id: all_group_ids).pluck(:id, :name).to_h
+    rows = relation.group("expenses.group_id", "expenses.base_currency_code").sum(:base_amount_minor)
+
+    aggregate_by(rows) { |group_id, _| names[group_id] || "Outside groups" }.sort_by { -it.last.minor }
+  end
 
   def merge_breakdown(lines)
     lines.group_by(&:group).map do |group, group_lines|
