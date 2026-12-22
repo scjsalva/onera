@@ -1,0 +1,33 @@
+- page_title "Reminders"
+- content_for :heading, "Reminders"
+
+.space-y-4
+  - @reminders.each do |reminder|
+    - owed = MoneyAmount.new(reminder.receipt.total_minor.abs, reminder.receipt.currency)
+    - first = reminder.sender.name.split.first
+    %section.card.card-pad{ data: { reveal: true } }
+      .flex.items-center.gap-3
+        = avatar_tag(reminder.sender)
+        %div.min-w-0
+          %p.font-semibold.text-ink-900= "#{reminder.sender.name} is reminding you"
+          %p.text-xs.text-ink-500= [ reminder.group&.name || "Across everything you share", time_ago_in_words(reminder.created_at) + " ago" ].join(" · ")
+      %p.mt-4.text-sm.text-ink-500= "You owe #{first}"
+      %p.text-3xl.font-bold.tracking-tight.text-negative-600.tnum= owed.format
+      - if reminder.receipt.estimated?
+        %p.mt-1.text-xs.text-sand-600 Includes amounts at today's estimated rate.
+      - debts = reminder.debts
+      - if debts.size > 1
+        %ul.mt-3.divide-y.divide-ink-100.rounded-xl.border.border-ink-100
+          - debts.each do |place, amount|
+            %li.flex.items-center.gap-3.px-3.py-2.text-sm
+              %span.min-w-0.flex-1.truncate.text-ink-700= place&.name || "Outside groups"
+              %span.tnum.text-ink-900= amount.format
+              = link_to icon_label("cash", "Pay"), new_payment_path(place, recipient_id: reminder.sender.id, amount: amount.to_input, currency_code: amount.currency.code),
+                        class: "btn-secondary btn-sm shrink-0"
+      .mt-4.flex.gap-2
+        - if debts.size == 1
+          - place, amount = debts.first
+          = link_to icon_label("cash", "Pay"), new_payment_path(place, recipient_id: reminder.sender.id, amount: amount.to_input, currency_code: amount.currency.code), class: "btn-primary flex-1"
+        = link_to icon_label("receipt", "See receipt"), (reminder.group ? group_receipt_path(reminder.group, reminder.sender) : receipt_path(reminder.sender)), class: "btn-secondary flex-1"
+
+  = link_to "Not now", @continue, class: "btn-ghost w-full"

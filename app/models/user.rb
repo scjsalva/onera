@@ -34,6 +34,8 @@ class User < ApplicationRecord
 
   has_many :recovery_codes, dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_many :reminders_received, class_name: "Reminder", foreign_key: :recipient_id, dependent: :delete_all, inverse_of: :recipient
+  has_many :reminders_sent, class_name: "Reminder", foreign_key: :sender_id, dependent: :delete_all, inverse_of: :sender
   has_many :budgets, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
   has_many :budget_members, dependent: :destroy
   has_many :budget_tags, dependent: :destroy

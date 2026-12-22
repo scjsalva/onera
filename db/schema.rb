@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -384,6 +384,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.index ["user_id"], name: "index_recovery_codes_on_user_id"
   end
 
+  create_table "reminders", force: :cascade do |t|
+    t.bigint "sender_id", null: false
+    t.bigint "recipient_id", null: false
+    t.bigint "group_id"
+    t.bigint "amount_minor", null: false
+    t.string "currency_code", null: false
+    t.datetime "seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_reminders_on_group_id"
+    t.index ["recipient_id", "seen_at"], name: "index_reminders_on_recipient_id_and_seen_at"
+    t.index ["recipient_id"], name: "index_reminders_on_recipient_id"
+    t.index ["sender_id"], name: "index_reminders_on_sender_id"
+  end
+
   create_table "revisions", force: :cascade do |t|
     t.string "revisable_type", null: false
     t.bigint "revisable_id", null: false
@@ -539,6 +554,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "payment_proofs", "settlements"
   add_foreign_key "payment_proofs", "users", column: "uploaded_by_id"
   add_foreign_key "recovery_codes", "users"
+  add_foreign_key "reminders", "groups"
+  add_foreign_key "reminders", "users", column: "recipient_id"
+  add_foreign_key "reminders", "users", column: "sender_id"
   add_foreign_key "revisions", "users", column: "actor_id"
   add_foreign_key "settlements", "currencies", column: "base_currency_code", primary_key: "code"
   add_foreign_key "settlements", "currencies", column: "currency_code", primary_key: "code"
