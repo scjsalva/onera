@@ -133,8 +133,7 @@ class ExpensesController < ApplicationController
 
   # Only expenses in the viewer's groups, or their own personal ones.
   def load_expense
-    @expense = Expense.where(group_id: current_user.groups.select(:id))
-                      .or(Expense.where(group_id: nil, owner_id: current_user.id))
+    @expense = Expense.visible_to(current_user)
                       .includes(:group, :category, :currency, :base_currency,
                                 expense_payers: :user, expense_splits: :user,
                                 expense_participants: :user)

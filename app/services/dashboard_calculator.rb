@@ -174,7 +174,7 @@ class DashboardCalculator
   # Everything this person can see: their groups' expenses plus their own
   # personal ones.
   def visible_expenses
-    Expense.where(group_id: all_group_ids).or(Expense.where(group_id: nil, owner_id: user.id))
+    Expense.where(group_id: all_group_ids).or(Expense.where(group_id: nil).visible_to(user))
   end
 
   # Spending by group, by category and by month, in the display currency.
