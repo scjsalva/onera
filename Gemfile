@@ -32,3 +32,5 @@ group :development, :test do
 end
 
 gem "rack-test", "~> 2.2", groups: [ :development, :test ]
+
+gem "prawn", "~> 2.5"
