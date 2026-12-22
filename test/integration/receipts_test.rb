@@ -41,4 +41,13 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to root_path
   end
+
+  test "the receipt comes as a breakdown for the people list" do
+    get receipt_path(@anna, format: :json)
+
+    body = response.parsed_body
+    assert_equal "Anna owes you", body["title"]
+    assert_equal [ "Dinner" ], body["sections"].first["lines"].map { _1["label"] }
+    assert_equal "₱450.00", body.dig("total", "amount")
+  end
 end

@@ -9,6 +9,7 @@ class ReceiptsController < ApplicationController
 
     respond_to do |format|
       format.html
+      format.json { render json: helpers.receipt_breakdown_json(@receipt, @group) }
       format.pdf do
         pdf = ReceiptPdf.new(@receipt, viewer: current_user, group: @group)
         send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "inline"
