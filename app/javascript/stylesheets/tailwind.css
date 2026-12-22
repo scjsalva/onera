@@ -253,17 +253,16 @@
     border-color: rgb(var(--brand-400) / 0.55);
   }
 
-  /* Sheets and dialogs wear the same glass, half filled with the surface
-     colour and blurred hard: the page behind still shows as colour and
-     light, but never as shapes or text that fight the form. */
+  /* Sheets and dialogs wear the same glass, lightly filled with the
+     surface colour so the page behind still shows through it. */
   .liquid-glass.sheet-glass {
-    background-color: rgb(var(--surface) / 0.5);
-    backdrop-filter: url(#liquid-glass) blur(28px) saturate(120%);
+    background-color: rgb(var(--surface) / 0.25);
+    backdrop-filter: url(#liquid-glass) blur(10px) saturate(120%);
   }
 
   .dark .liquid-glass.sheet-glass {
-    background-color: rgb(var(--surface) / 0.45);
-    backdrop-filter: url(#liquid-glass) blur(28px) saturate(120%);
+    background-color: rgb(var(--surface) / 0.25);
+    backdrop-filter: url(#liquid-glass) blur(10px) saturate(120%);
   }
 
   /* Edge to edge, a lit rim on every side reads as a frame. A full-width bar
@@ -287,15 +286,23 @@
 
   /* Safari cannot take an SVG filter in backdrop-filter, so it gets the
      frosted version: same rim and shadow, no bending. */
+  /* WebKit (every browser on iPhone) cannot bend what is behind, and a plain
+     blur over a flat page reads as a see-through card. So it gets the other
+     tells of glass instead: the page behind brightened and only lightly
+     blurred, so the grid still shows through, and a diagonal sheen. The
+     dark rule is listed too, or its SVG filter would win and WebKit would
+     draw no blur at all. */
   @supports (font: -apple-system-body) {
-    .liquid-glass {
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      backdrop-filter: blur(16px) saturate(180%);
+    .liquid-glass,
+    .dark .liquid-glass {
+      -webkit-backdrop-filter: blur(5px) saturate(170%) brightness(1.2);
+      backdrop-filter: blur(5px) saturate(170%) brightness(1.2);
+      background-image: linear-gradient(135deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 38%, transparent 62%, rgb(255 255 255 / 0.07));
     }
     .liquid-glass.sheet-glass,
     .dark .liquid-glass.sheet-glass {
-      -webkit-backdrop-filter: blur(28px) saturate(120%);
-      backdrop-filter: blur(28px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      backdrop-filter: blur(10px) saturate(120%);
     }
   }
 
