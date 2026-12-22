@@ -53,6 +53,14 @@ class Expense < ApplicationRecord
     where(id: ExpenseSplit.where(user_id:).select(:expense_id))
       .or(where(id: ExpensePayer.where(user_id:).select(:expense_id)))
   }
+  # Every expense someone can open: their groups', and outside groups the ones
+  # they added or are on.
+  scope :visible_to, lambda { |user|
+    where(group_id: user.groups.select(:id))
+      .or(where(group_id: nil, owner_id: user.id))
+      .or(where(group_id: nil, id: ExpenseSplit.where(user_id: user.id).select(:expense_id)))
+      .or(where(group_id: nil, id: ExpensePayer.where(user_id: user.id).select(:expense_id)))
+  }
   scope :paid_by, ->(user_id) { where(id: ExpensePayer.where(user_id:).select(:expense_id)) }
   scope :shared_with, ->(user_id) { where(id: ExpenseSplit.where(user_id:).select(:expense_id)) }
 

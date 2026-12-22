@@ -7,6 +7,6 @@
 %div{ data: { reveal: true } }
   %p.stat-label= label
   %p.font-semibold.tnum{ class: "#{tones[tone]} #{sizes[size]} mt-0.5" }
-    %animated-money{ minor: money.minor, symbol: money.currency.symbol, exponent: money.currency.exponent, sign: (defined?(sign) && sign ? "true" : nil) }
+    %animated-money{ { minor: money.minor, symbol: money.currency.symbol, exponent: money.currency.exponent }.merge(local_assigns[:sign] ? { sign: "true" } : {}) }
   - if defined?(hint) && hint.present?
     %p.text-xs.text-ink-400{ class: "mt-0.5" }= hint

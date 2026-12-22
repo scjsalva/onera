@@ -98,6 +98,13 @@ module ApplicationHelper
     Currency.active.ordered.map { |currency| [ "#{currency.code} · #{currency.symbol}", currency.code ] }
   end
 
+  # Who can be on an expense outside any group: whoever added it and their
+  # friends, as the expense itself requires - whoever is editing it.
+  def direct_people(expense)
+    owner = expense.owner || current_user
+    User.where(id: owner.friends.select(:id)).or(User.where(id: owner.id)).where.not(id: current_user.id).ordered
+  end
+
   def counterparty_json(counterparty)
     UserPresenter.new(counterparty.user).as_json.merge(
       net_minor: counterparty.net_minor,
