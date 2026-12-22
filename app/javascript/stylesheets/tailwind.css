@@ -253,6 +253,19 @@
     border-color: rgb(var(--brand-400) / 0.55);
   }
 
+  /* Sheets and dialogs wear the same glass, half filled with the surface
+     colour and blurred hard: the page behind still shows as colour and
+     light, but never as shapes or text that fight the form. */
+  .liquid-glass.sheet-glass {
+    background-color: rgb(var(--surface) / 0.5);
+    backdrop-filter: url(#liquid-glass) blur(28px) saturate(120%);
+  }
+
+  .dark .liquid-glass.sheet-glass {
+    background-color: rgb(var(--surface) / 0.45);
+    backdrop-filter: url(#liquid-glass) blur(28px) saturate(120%);
+  }
+
   /* Edge to edge, a lit rim on every side reads as a frame. A full-width bar
      keeps only the light catching its bottom edge. */
   .liquid-glass-bar,
@@ -278,6 +291,11 @@
     .liquid-glass {
       -webkit-backdrop-filter: blur(16px) saturate(180%);
       backdrop-filter: blur(16px) saturate(180%);
+    }
+    .liquid-glass.sheet-glass,
+    .dark .liquid-glass.sheet-glass {
+      -webkit-backdrop-filter: blur(28px) saturate(120%);
+      backdrop-filter: blur(28px) saturate(120%);
     }
   }
 
@@ -430,8 +448,27 @@
            disabled:opacity-50 disabled:pointer-events-none;
   }
 
+  /* Primary actions are tinted glass: brand blue you can just see through,
+     a sheen across the top half and a lit rim, so they read as the same
+     material as the panels. */
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-500;
+    @apply btn glass-button text-white focus-visible:ring-brand-500;
+  }
+
+  .glass-button {
+    background-color: rgb(var(--brand-600) / 0.82);
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.04) 55%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.35);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.65),
+      inset 0 -3px 6px -3px rgb(0 0 0 / 0.3),
+      0 6px 16px -8px rgb(var(--brand-600) / 0.7);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    backdrop-filter: blur(10px) saturate(160%);
+  }
+
+  .glass-button:hover {
+    background-color: rgb(var(--brand-700) / 0.88);
   }
 
   .btn-secondary {
@@ -478,8 +515,16 @@
     border-left: 1px solid rgb(var(--hairline) / var(--hairline-alpha));
   }
 
+  /* Edge to edge in the footer, so only the sheen and the top rim. */
   .sheet-action-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply text-white;
+    background-color: rgb(var(--brand-600) / 0.85);
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.04) 55%, transparent);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.55);
+  }
+
+  .sheet-action-primary:hover {
+    background-color: rgb(var(--brand-700) / 0.9);
   }
 
   .sheet-action-danger {

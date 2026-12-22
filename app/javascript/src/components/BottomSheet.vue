@@ -99,7 +99,7 @@ onBeforeUnmount(release);
       >
         <div
           :class="[
-            'pointer-events-auto flex w-full flex-col overflow-hidden bg-surface shadow-lift',
+            'pointer-events-auto flex w-full flex-col overflow-hidden liquid-glass sheet-glass',
             'max-h-[92dvh] rounded-t-3xl md:max-h-[86dvh] md:rounded-3xl',
             maxWidth,
           ]"
