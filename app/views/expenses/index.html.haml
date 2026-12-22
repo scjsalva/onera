@@ -2,6 +2,7 @@
 - content_for :heading, "Expenses"
 
 = render "shared/filter_bar", filter: @filter, scope: :global
+= render "shared/filtered_total", total: @filtered_total
 
 - if @timeline.any?
   = render "shared/timeline", timeline: @timeline, show_group: true

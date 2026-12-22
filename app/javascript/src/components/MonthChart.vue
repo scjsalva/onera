@@ -12,6 +12,15 @@ const active = ref(null);
 const max = computed(() => Math.max(1, ...data.map((row) => row.minor)));
 
 onMounted(() => requestAnimationFrame(() => (grown.value = true)));
+
+// The first tap shows a column's amount; tapping it again opens what's in it.
+function tap(row, index) {
+  if (active.value === index && row.href) {
+    window.location.href = row.href;
+    return;
+  }
+  active.value = active.value === index ? null : index;
+}
 </script>
 
 <template>
@@ -22,7 +31,8 @@ onMounted(() => requestAnimationFrame(() => (grown.value = true)));
         :key="row.label"
         type="button"
         class="group flex h-full flex-1 flex-col justify-end"
-        @click="active = active === index ? null : index"
+        :aria-label="row.href ? `${row.label}: ${row.formatted}. Tap again to see the expenses` : undefined"
+        @click="tap(row, index)"
       >
         <span
           class="mb-1 block text-center text-[10px] font-semibold text-ink-500 transition-opacity"

@@ -61,12 +61,15 @@
   - if (days = @spend.by_day).any?
     %section.card.card-pad{ data: { reveal: true } }
       %h2.mb-3.text-sm.font-semibold.text-ink-900 Day by day
-      %month-chart{ rows: vue_json(days.last(14).map { |day, minor| { label: day.strftime("%-d"), minor:, formatted: MoneyAmount.new(minor, currency).format } }) }
+      %month-chart{ rows: vue_json(days.last(14).map { |day, minor| { label: day.strftime("%-d"), minor:, formatted: MoneyAmount.new(minor, currency).format,
+                                                                    href: expenses_for_group_path(@group, budget_id: @group.budget.id, period: "custom", from: day, to: day) } }) }
 
   - if (categories = @spend.by_category).any?
     %section.card.card-pad{ data: { reveal: true } }
       %h2.mb-3.text-sm.font-semibold.text-ink-900 By category
-      %spend-bars{ rows: vue_json(categories.map { |name, minor| { label: name, minor:, formatted: MoneyAmount.new(minor, currency).format } }), symbol: currency.symbol }
+      - category_ids = Category.where(name: categories.map(&:first)).pluck(:name, :id).to_h.merge("Uncategorised" => ExpenseFilter::UNCATEGORISED)
+      %spend-bars{ rows: vue_json(categories.map { |name, minor| { label: name, minor:, formatted: MoneyAmount.new(minor, currency).format,
+                                                                 href: category_ids[name] && expenses_for_group_path(@group, budget_id: @group.budget.id, category_id: category_ids[name]) } }), symbol: currency.symbol }
 
   - unless @group.archived?
     = link_to icon_label("pencil", "Edit budget"), edit_group_budget_path(@group), class: "btn-secondary w-full"

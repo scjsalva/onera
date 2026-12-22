@@ -69,7 +69,14 @@ class ExpenseQuery
     elsif filter.group_scope_id.present?
       relation = relation.where(expenses: { group_id: filter.group_scope_id })
     end
-    relation = relation.where(expenses: { category_id: filter.category_id }) if filter.category_id.present?
+    if filter.category_id.present?
+      category = filter.category_id == ExpenseFilter::UNCATEGORISED ? nil : filter.category_id
+      relation = relation.where(expenses: { category_id: category })
+    end
+    if filter.budget_id.present?
+      budget = Budget.find_by(id: filter.budget_id)
+      relation = relation.where(expenses: { id: budget ? BudgetSpend.new(budget).shares.select(:expense_id) : [] })
+    end
     relation = relation.where(expenses: { currency_code: filter.currency_code }) if filter.currency_code.present?
     relation = relation.merge(Expense.involving(filter.person_id)) if filter.person_id.present?
     relation = relation.merge(Expense.paid_by(filter.payer_id)) if filter.payer_id.present?

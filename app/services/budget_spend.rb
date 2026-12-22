@@ -76,6 +76,12 @@ class BudgetSpend
     ((today - period.begin).to_i + 1).clamp(0, period.count).fdiv(period.count)
   end
 
+  # What the counted shares of just these expenses come to.
+  def counted_minor(expense_ids)
+    ids = expense_ids.to_set
+    counted.sum { |split, minor| ids.include?(split.expense_id) ? minor : 0 }
+  end
+
   # Currencies left out because nothing could convert them yet.
   def unconvertible = @unconvertible ||= Set.new
 

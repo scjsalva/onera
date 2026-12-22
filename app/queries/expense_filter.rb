@@ -5,8 +5,9 @@
 class ExpenseFilter
   PERIODS = %w[all today week month year custom].freeze
   PERSONAL = "personal"
+  UNCATEGORISED = "none"
 
-  attr_reader :query, :group_id, :person_id, :payer_id, :category_id,
+  attr_reader :query, :group_id, :person_id, :payer_id, :category_id, :budget_id,
               :currency_code, :period, :from, :to, :min_amount, :max_amount, :status
 
   def initialize(params = {})
@@ -18,6 +19,7 @@ class ExpenseFilter
     @person_id = params[:person_id].presence
     @payer_id = params[:payer_id].presence
     @category_id = params[:category_id].presence
+    @budget_id = params[:budget_id].presence
     @currency_code = params[:currency_code].presence
     @period = PERIODS.include?(params[:period]) ? params[:period] : "all"
     @from = parse_date(params[:from])
@@ -43,13 +45,13 @@ class ExpenseFilter
   end
 
   def any?
-    [ query, group_id, person_id, payer_id, category_id, currency_code,
+    [ query, group_id, person_id, payer_id, category_id, budget_id, currency_code,
       min_amount, max_amount ].any?(&:present?) || period != "all" || status != "active"
   end
 
   def to_params
     {
-      q: query, group_id:, person_id:, payer_id:, category_id:, currency_code:,
+      q: query, group_id:, person_id:, payer_id:, category_id:, budget_id:, currency_code:,
       period: (period unless period == "all"), from: from&.to_s, to: to&.to_s,
       min_amount: min_amount&.to_s("F"), max_amount: max_amount&.to_s("F"),
       status: (status unless status == "active")

@@ -1,0 +1,11 @@
+- if total
+  .card.card-pad.flex.items-baseline.justify-between.gap-3{ data: { reveal: true } }
+    %span.min-w-0
+      %span.block.text-sm.text-ink-600= total.budget ? "Counted in #{total.budget.name}" : "These add up to"
+      - notes = []
+      - notes << "estimated at today's rate where not converted yet" if total.estimated?
+      - notes << "held and upcoming ones aren't counted" if total.some_not_counted?
+      - notes << "leaves out #{total.unconvertible.to_a.sort.to_sentence}, no rate yet" if total.unconvertible.any?
+      - if notes.any?
+        %span.block.text-xs.text-sand-600= notes.join("; ").upcase_first
+    %span.shrink-0.text-lg.font-semibold.text-ink-900.tnum= total.total.format

@@ -45,8 +45,9 @@ class GroupsController < ApplicationController
 
   def expenses
     @filter = expense_filter
-    @expenses = ExpenseQuery.new(@group.expenses.listed, filter: @filter).call
-                            .recent_first
+    filtered = ExpenseQuery.new(@group.expenses.listed, filter: @filter).call
+    @filtered_total = filtered_total(filtered, @group.base_currency)
+    @expenses = filtered.recent_first
                             .includes(:category, :currency, :base_currency, :group,
                                       expense_payers: :user, expense_splits: :user)
 

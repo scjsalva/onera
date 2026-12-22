@@ -83,6 +83,24 @@ class ApplicationController < ActionController::Base
   end
 
   def expense_filter
-    @expense_filter ||= ExpenseFilter.new(params)
+    @expense_filter ||= begin
+      raw = params.to_unsafe_h
+      # Only budgets you can see: your own, and your groups'.
+      raw = raw.merge("budget_id" => nil) if raw["budget_id"].present? && !visible_budgets.exists?(id: raw["budget_id"])
+      ExpenseFilter.new(raw)
+    end
+  end
+
+  def visible_budgets
+    Budget.where(owner_id: current_user.id).or(Budget.where(group_id: current_user.groups.select(:id)))
+  end
+
+  # A filtered list says what it adds up to, so a chart that linked to it can
+  # be checked against it.
+  def filtered_total(expenses, currency)
+    return unless expense_filter.any?
+
+    budget = visible_budgets.find_by(id: expense_filter.budget_id) if expense_filter.budget_id
+    FilteredTotal.new(expenses, currency:, budget:)
   end
 end
