@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import AvatarBubble from './AvatarBubble.vue';
+import AppIcon from './AppIcon.vue';
 
 // Who you owe and who owes you, netted across groups. Tapping a person
 // expands the per-group breakdown in place rather than navigating away.
@@ -69,6 +70,9 @@ function toggle(id) {
               </dd>
             </div>
           </dl>
+          <a :href="`/receipts/${person.id}`" class="flex items-center gap-1.5 px-4 pb-3 text-sm font-medium text-brand-600">
+            <AppIcon name="receipt" />See receipt
+          </a>
           <p class="px-4 pb-3 pt-1 text-xs text-ink-400">
             Shown together for convenience. Each group's ledger stays separate.
           </p>

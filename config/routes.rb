@@ -37,6 +37,7 @@ Rails.application.routes.draw do
     patch :shuffle, on: :member
   end
   resources :people,  only: :index
+  resources :receipts, only: :show
   resources :budgets
   resources :friendships, only: %i[create destroy] do
     member { patch :accept }
@@ -93,6 +94,7 @@ Rails.application.routes.draw do
     end
 
     resource :settle_up, only: %i[show create], controller: "settle_ups"
+    resources :receipts, only: :show
   end
 
   # Server-authoritative previews for the Vue expense form. The client never
