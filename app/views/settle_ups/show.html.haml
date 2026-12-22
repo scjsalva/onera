@@ -13,7 +13,7 @@
                      breakdown: currency_breakdown(@calculator, currency)
                    }
                  }),
-                 consolidated: vue_json(consolidated_json(@calculator, @consolidation)),
+                 consolidated: vue_json(consolidated_json(@calculator, @consolidation, @group)),
                  "settle-path" => group_settle_up_path(@group),
                  "record-path" => new_group_settlement_path(@group),
                  "reload-path" => group_settle_up_path(@group) }

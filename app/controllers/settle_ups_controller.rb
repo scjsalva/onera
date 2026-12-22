@@ -20,7 +20,7 @@ class SettleUpsController < ApplicationController
 
     respond_to do |format|
       format.html
-      format.json { render json: helpers.consolidated_json(@calculator, @consolidation) }
+      format.json { render json: helpers.consolidated_json(@calculator, @consolidation, @group) }
     end
   end
 

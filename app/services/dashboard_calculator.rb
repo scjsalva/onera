@@ -11,8 +11,8 @@ class DashboardCalculator
     def total_spend = consolidation.total_spend
     def estimated? = consolidation.estimated?
 
-    def paid_minor = sum_positions(&:paid_minor)
-    def share_minor = sum_positions(&:share_minor)
+    def paid_minor = consolidation.paid_minor(viewer_id)
+    def share_minor = consolidation.share_minor(viewer_id)
 
     def net_minor = consolidation.entry_for(viewer_id)&.net_minor.to_i
     def members = calculator.members
@@ -21,20 +21,6 @@ class DashboardCalculator
     def net = MoneyAmount.new(net_minor, display_currency)
 
     attr_accessor :viewer_id
-
-    private
-
-    def sum_positions(&block)
-      standing = calculator.standing_for(viewer_id)
-      return 0 if standing.nil?
-
-      standing.positions.sum do |position|
-        value = block.call(position)
-        next 0 if value.zero?
-
-        consolidation.send(:convert, value, position.currency)
-      end
-    end
   end
 
   Counterparty = Struct.new(:user, :net_minor, :currency, :breakdown, keyword_init: true) do
@@ -69,12 +55,16 @@ class DashboardCalculator
   def group_summaries
     @group_summaries ||= begin
       batch = BalanceCalculator::Batch.new(groups)
+      ids = groups.map(&:id)
+      expenses = Expense.counted.where(group_id: ids).includes(:currency, :expense_payers, :expense_splits).group_by(&:group_id)
+      settlements = Settlement.active.where(group_id: ids).includes(:currency).group_by(&:group_id)
 
       groups.map do |group|
         calculator = batch.for(group)
         summary = GroupSummary.new(
           group:, calculator:,
-          consolidation: calculator.consolidated(display_currency),
+          consolidation: calculator.consolidated(display_currency, expenses: expenses.fetch(group.id, []),
+                                                                   settlements: settlements.fetch(group.id, [])),
           display_currency:
         )
         summary.viewer_id = user.id
@@ -126,21 +116,18 @@ class DashboardCalculator
 
           # Without a rate the debt can't be added up, and counting it as zero
           # would hide it - it's left out and named instead.
-          if summary.consolidation.rate_for(currency).nil?
+          if summary.consolidation.missing_rates.include?(currency)
             unconvertible << currency.code
             next
           end
 
-          summary.calculator.pairwise_debts(currency).each do |debt|
-            amount = summary.consolidation.send(:convert, debt.amount_minor, currency)
-            next if amount.zero?
-
-            if debt.from_user.id == user.id
-              totals[debt.to_user.id] -= amount
-              breakdown[debt.to_user.id] << BreakdownLine.new(group: summary.group, net_minor: -amount, currency: display_currency)
-            elsif debt.to_user.id == user.id
-              totals[debt.from_user.id] += amount
-              breakdown[debt.from_user.id] << BreakdownLine.new(group: summary.group, net_minor: amount, currency: display_currency)
+          summary.consolidation.pairwise(currency.code).each do |from_id, to_id, amount|
+            if from_id == user.id
+              totals[to_id] -= amount
+              breakdown[to_id] << BreakdownLine.new(group: summary.group, net_minor: -amount, currency: display_currency)
+            elsif to_id == user.id
+              totals[from_id] += amount
+              breakdown[from_id] << BreakdownLine.new(group: summary.group, net_minor: amount, currency: display_currency)
             end
           end
         end
