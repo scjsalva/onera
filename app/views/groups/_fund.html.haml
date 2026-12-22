@@ -1,6 +1,6 @@
 - fund = group.fund
 - if fund
-  %section.card.card-pad{ data: { reveal: true } }
+  %section.card.card-pad{ data: { reveal: true, guide: "fund" } }
     .flex.items-start.justify-between.gap-3
       .min-w-0
         %h2.font-semibold.text-ink-900= fund.name
@@ -28,10 +28,10 @@
     - unless group.archived?
       .mt-3.flex.flex-wrap.items-center.gap-3
         = link_to icon_label("plus", "Pay into the fund"), new_group_settlement_path(group, recipient_id: fund.account_id),
-                  class: "btn-secondary btn-sm"
-        = link_to "Add a fee", new_group_fund_fee_path(group), class: "text-xs font-medium text-brand-600"
+                  class: "btn-secondary btn-sm", data: { guide: "fund-pay-in" }
+        = link_to "Add a fee", new_group_fund_fee_path(group), class: "text-xs font-medium text-brand-600", data: { guide: "fund-fee" }
 - elsif !group.archived?
-  = link_to new_group_fund_path(group), class: "card card-pad flex items-center gap-3 text-sm", data: { reveal: true } do
+  = link_to new_group_fund_path(group), class: "card card-pad flex items-center gap-3 text-sm", data: { reveal: true, guide: "fund" } do
     %span.min-w-0.flex-1
       %span.block.font-semibold.text-ink-900 Set up a shared fund
       %span.block.text-xs.text-ink-500 Everyone pays in, the group spends from it.

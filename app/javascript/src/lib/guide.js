@@ -82,6 +82,29 @@ export function topics({ groupId } = {}) {
         group && { on: /^\/groups$/, text: 'Inside a group: its expenses, who owes who, payments, and an optional shared budget or fund.' },
       ].filter(Boolean),
     },
+    group && {
+      id: 'fund',
+      title: 'Shared fund',
+      blurb: 'One pot everyone pays into.',
+      visit: group,
+      steps: [
+        { on: /^\/groups\/\d+$/, target: 'fund', text: 'A fund is a shared pot for the group, kept by one person. Everyone pays in, and expenses are paid out of it.' },
+        { on: /^\/groups\/\d+$/, target: 'fund-pay-in', text: 'Pay into the fund when you put money in. It counts like any payment, so your balance updates.', ...SKIP },
+        { on: /^\/groups\/\d+$/, text: 'When the fund pays for something, pick it as who paid on the expense. It pays, but never takes a share.' },
+        { on: /^\/groups\/\d+$/, target: 'fund-fee', text: 'Bank or ATM fees go in as a fee. Share them out by spending, and each person covers them in line with what they spent.', ...SKIP },
+      ],
+    },
+    group && {
+      id: 'withdrawals',
+      title: 'Cash withdrawals',
+      blurb: 'Took out cash abroad? Keep the rate you really got.',
+      visit: group,
+      steps: [
+        { on: /^\/groups\/\d+$/, target: 'withdrawal', text: 'Record what the bank took and the cash you got out, in their two currencies.', ...SKIP },
+        { on: /^\/groups\/\d+$/, text: 'Nobody’s balance changes. The rate it works out to is suggested when you settle up, so whoever spends the cash shares the cost of changing it.' },
+        { on: /^\/groups\/\d+$/, text: 'Put ATM and bank fees in separately. If the group has a fund, add them as a fee on it.' },
+      ],
+    },
     {
       id: 'budgets',
       title: 'Budgets',
