@@ -1,16 +1,17 @@
 <script setup>
 import { ref } from 'vue';
+import http from '@/lib/http';
 import AvatarBubble from './AvatarBubble.vue';
 import AppIcon from './AppIcon.vue';
+import BreakdownSheet from './BreakdownSheet.vue';
 
-// Who you owe and who owes you, netted across groups. Tapping a person
-// expands the per-group breakdown in place rather than navigating away.
+// Who you owe and who owes you, netted across groups. Tapping a person shows
+// what their balance is made of, the same way every breakdown is shown.
 const props = defineProps({
   people: { type: [Array, String], default: () => [] },
 });
 
 const rows = typeof props.people === 'string' ? JSON.parse(props.people) : props.people;
-const expanded = ref(null);
 
 // "2 groups", "1 group and direct", "direct": a debt outside any group is not a group.
 function where(breakdown) {
@@ -21,8 +22,16 @@ function where(breakdown) {
   return parts.join(' and ');
 }
 
-function toggle(id) {
-  expanded.value = expanded.value === id ? null : id;
+const sheet = ref({ open: false });
+
+async function show(person) {
+  sheet.value = { open: true, loading: true, title: person.name };
+  try {
+    const { data } = await http.get(`/receipts/${person.id}.json`);
+    sheet.value = { open: true, ...data };
+  } catch {
+    sheet.value = { open: true, title: person.name, error: "Couldn't load it. Try again." };
+  }
 }
 </script>
 
@@ -32,7 +41,7 @@ function toggle(id) {
       <button
         type="button"
         class="press flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-ink-50"
-        @click="toggle(person.id)"
+        @click="show(person)"
       >
         <AvatarBubble :user="person" size="sm" />
         <span class="min-w-0 flex-1">
@@ -48,56 +57,9 @@ function toggle(id) {
         >
           {{ person.formatted.replace('-', '') }}
         </span>
-        <svg
-          class="icon-md shrink-0 text-ink-400 transition-transform duration-300"
-          :class="expanded === person.id ? 'rotate-180' : ''"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        <AppIcon name="chevron-right" class="shrink-0 text-ink-400" />
       </button>
-
-      <Transition name="expand">
-        <div v-if="expanded === person.id" class="overflow-hidden bg-ink-50">
-          <dl class="divide-y divide-ink-100 px-4">
-            <div v-for="line in person.breakdown" :key="line.group" class="flex justify-between py-2 text-sm">
-              <dt class="text-ink-600">{{ line.group }}</dt>
-              <dd class="tnum font-medium" :class="line.minor > 0 ? 'text-positive-600' : 'text-negative-600'">
-                {{ line.formatted }}
-              </dd>
-            </div>
-          </dl>
-          <a :href="`/receipts/${person.id}`" class="flex items-center gap-1.5 px-4 pb-3 text-sm font-medium text-brand-600">
-            <AppIcon name="receipt" />See receipt
-          </a>
-          <p class="px-4 pb-3 pt-1 text-xs text-ink-400">
-            Shown together for convenience. Each group's ledger stays separate.
-          </p>
-        </div>
-      </Transition>
     </li>
   </ul>
+  <BreakdownSheet v-bind="sheet" @close="sheet = { open: false }" />
 </template>
-
-<style scoped>
-.expand-enter-active,
-.expand-leave-active {
-  transition:
-    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-  display: grid;
-  grid-template-rows: 1fr;
-}
-.expand-enter-from,
-.expand-leave-to {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-.expand-enter-active > *,
-.expand-leave-active > * {
-  overflow: hidden;
-}
-</style>

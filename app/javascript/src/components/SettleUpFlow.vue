@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import AvatarBubble from './AvatarBubble.vue';
 import BottomSheet from './BottomSheet.vue';
+import BreakdownSheet from './BreakdownSheet.vue';
 
 // The settle-up decision, and the only place a conversion becomes binding.
 //
@@ -80,9 +81,44 @@ watch(rates, () => {
   }, 400);
 });
 
-// Which payment is open to show what it's made of.
-const expanded = ref(null);
-const toggle = (key) => (expanded.value = expanded.value === key ? null : key);
+// What a payment is made of, in the same sheet every breakdown uses.
+const PAID_NOTE = "Paid in as few payments as possible, so it may go to someone other than who it's owed to. Everyone still ends up square.";
+const sheet = ref({ open: false });
+const firstName = (user) => user.name.split(' ')[0];
+const pairLines = (pairs) => pairs.map((pair) => ({ label: pair.owes ? `Owes ${pair.name}` : `Owed by ${pair.name}`, amount: pair.formatted }));
+
+function showBucket(bucket, debt) {
+  const balance = bucket.breakdown[debt.from.id];
+  if (!balance) return;
+  sheet.value = {
+    open: true,
+    title: `${firstName(debt.from)} pays ${firstName(debt.to)} ${debt.formatted}`,
+    subtitle: `${firstName(debt.from)}'s balance in ${bucket.currency.code}`,
+    sections: [{ lines: pairLines(balance.pairs) }],
+    total: { label: 'Balance', amount: balance.total },
+    notes: [PAID_NOTE],
+  };
+}
+
+function showOne(debt) {
+  const balance = summary.value.breakdown[debt.from.id];
+  if (!balance) return;
+  const sections = balance.lines.map((line) => ({
+    heading: balance.lines.length > 1 || line.currency !== target.value ? line.currency : null,
+    lines: pairLines(line.pairs),
+    subtotal: line.currency === target.value ? null : line.converted,
+    subtotalLabel: `In ${target.value}`,
+  }));
+  if (balance.rounding) sections.push({ lines: [{ label: 'Rounding', amount: balance.rounding }] });
+  sheet.value = {
+    open: true,
+    title: `${firstName(debt.from)} pays ${firstName(debt.to)} ${debt.formatted}`,
+    subtitle: `${firstName(debt.from)}'s balance in ${target.value}`,
+    sections,
+    total: { label: 'Balance', amount: balance.total },
+    notes: [PAID_NOTE],
+  };
+}
 
 // Changing the target currency needs the server to re-derive the balances.
 function changeTarget(code) {
@@ -124,8 +160,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
               <button
                 type="button"
                 class="press flex w-full items-center gap-2 px-4 py-3 text-left"
-                :aria-expanded="expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}`"
-                @click="toggle(`${bucket.currency.code}-${debt.from.id}-${debt.to.id}`)"
+                @click="showBucket(bucket, debt)"
               >
                 <AvatarBubble :user="debt.from" size="xs" />
                 <span class="min-w-0 flex-1 truncate text-sm">
@@ -134,22 +169,8 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
                   <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
                 </span>
                 <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
-                <AppIcon name="chevron-down" class="shrink-0 text-ink-400 transition" :class="{ 'rotate-180': expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}` }" />
+                <AppIcon name="chevron-right" class="shrink-0 text-ink-400" />
               </button>
-              <div
-                v-if="expanded === `${bucket.currency.code}-${debt.from.id}-${debt.to.id}` && bucket.breakdown[debt.from.id]"
-                class="space-y-1 bg-ink-50 px-4 py-3 text-xs text-ink-600"
-              >
-                <p class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}'s balance in {{ bucket.currency.code }}</p>
-                <p v-for="(pair, index) in bucket.breakdown[debt.from.id].pairs" :key="index" class="flex justify-between gap-3">
-                  <span>{{ pair.owes ? `Owes ${pair.name}` : `Owed by ${pair.name}` }}</span>
-                  <span class="tnum">{{ pair.formatted }}</span>
-                </p>
-                <p class="flex justify-between gap-3 border-t border-ink-200 pt-1 font-medium text-ink-900">
-                  <span>Balance</span><span class="tnum">{{ bucket.breakdown[debt.from.id].total }}</span>
-                </p>
-                <p class="pt-1 text-ink-500">Paid in as few payments as possible, so it may go to someone other than who it's owed to. Everyone still ends up square.</p>
-              </div>
             </li>
           </ul>
           <p v-else class="px-4 py-4 text-sm text-ink-500">Nothing outstanding in {{ bucket.currency.code }}.</p>
@@ -230,8 +251,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
               <button
                 type="button"
                 class="press flex w-full items-center gap-2 px-4 py-3 text-left"
-                :aria-expanded="expanded === `one-${debt.from.id}-${debt.to.id}`"
-                @click="toggle(`one-${debt.from.id}-${debt.to.id}`)"
+                @click="showOne(debt)"
               >
                 <AvatarBubble :user="debt.from" size="xs" />
                 <span class="min-w-0 flex-1 truncate text-sm">
@@ -240,31 +260,8 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
                   <span class="font-medium text-ink-900">{{ debt.to.name.split(' ')[0] }}</span>
                 </span>
                 <span class="tnum shrink-0 text-sm font-semibold text-ink-900">{{ debt.formatted }}</span>
-                <AppIcon name="chevron-down" class="shrink-0 text-ink-400 transition" :class="{ 'rotate-180': expanded === `one-${debt.from.id}-${debt.to.id}` }" />
+                <AppIcon name="chevron-right" class="shrink-0 text-ink-400" />
               </button>
-              <div
-                v-if="expanded === `one-${debt.from.id}-${debt.to.id}` && summary.breakdown[debt.from.id]"
-                class="space-y-2 bg-ink-50 px-4 py-3 text-xs text-ink-600"
-              >
-                <p class="font-medium text-ink-900">{{ debt.from.name.split(' ')[0] }}'s balance in {{ target }}</p>
-                <div v-for="line in summary.breakdown[debt.from.id].lines" :key="line.currency" class="space-y-0.5">
-                  <p v-for="(pair, index) in line.pairs" :key="index" class="flex justify-between gap-3">
-                    <span>{{ pair.owes ? `Owes ${pair.name}` : `Owed by ${pair.name}` }}</span>
-                    <span class="tnum">{{ pair.formatted }}</span>
-                  </p>
-                  <p v-if="line.currency !== target" class="flex justify-between gap-3 text-ink-500">
-                    <span>{{ line.currency }} in {{ target }}</span>
-                    <span class="tnum">{{ line.converted }}</span>
-                  </p>
-                </div>
-                <p v-if="summary.breakdown[debt.from.id].rounding" class="flex justify-between gap-3 text-ink-500">
-                  <span>Rounding</span><span class="tnum">{{ summary.breakdown[debt.from.id].rounding }}</span>
-                </p>
-                <p class="flex justify-between gap-3 border-t border-ink-200 pt-1 font-medium text-ink-900">
-                  <span>Balance</span><span class="tnum">{{ summary.breakdown[debt.from.id].total }}</span>
-                </p>
-                <p class="text-ink-500">Paid in as few payments as possible, so it may go to someone other than who it's owed to. Everyone still ends up square.</p>
-              </div>
             </li>
           </ul>
         </section>
@@ -292,6 +289,8 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
         <a :href="recordPath" class="btn-secondary w-full"><AppIcon name="cash" />Record a payment instead</a>
       </div>
     </Transition>
+
+    <BreakdownSheet v-bind="sheet" @close="sheet = { open: false }" />
 
     <BottomSheet :open="confirming" title="Convert these expenses?" @close="confirming = false">
       <p class="text-sm text-ink-600">
