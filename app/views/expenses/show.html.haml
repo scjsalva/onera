@@ -16,7 +16,10 @@
         = icon_tag("pause", size: "icon-md shrink-0")
         %span On hold. Nobody owes anything for it until it's released.
 
-    %p.text-2xl.font-bold.text-ink-900.tnum= @expense.amount.format
+    .flex.items-start.justify-between.gap-3
+      %p.text-2xl.font-bold.text-ink-900.tnum= @expense.amount.format
+      - unless @expense.voided?
+        = link_to icon_label("pencil", "Edit"), edit_expense_path(@expense), class: "btn-secondary btn-sm shrink-0"
     %h1.mt-1.text-lg.font-semibold.text-ink-900= @expense.description
     - if @expense.expense_fees.any?
       %ul.mt-2.text-xs.text-ink-500{ class: "space-y-0.5" }
@@ -155,7 +158,6 @@
 
   .flex.gap-3
     - unless @expense.voided?
-      = link_to icon_label("pencil", "Edit"), edit_expense_path(@expense), class: "btn-secondary flex-1"
       %void-expense-button{ "action" => void_expense_path(@expense), "description" => @expense.description }
     - else
       = button_to icon_label("undo", "Restore"), restore_expense_path(@expense), method: :patch, class: "btn-secondary w-full"
