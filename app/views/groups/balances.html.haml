@@ -84,6 +84,6 @@
                              simplified: vue_json(@calculator.simplified_debts(currency).map { |d| debt_json(d) }),
                              currency: currency.code }
 
-  = link_to group_settle_up_path(@group), class: "btn-primary w-full" do
+  = link_to group_settle_up_path(@group), class: "btn-primary w-full", data: { guide: "settle-up" } do
     = icon_tag("scale")
     Settle up

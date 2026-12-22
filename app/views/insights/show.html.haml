@@ -2,7 +2,7 @@
 - content_for :heading, "Insights"
 
 .space-y-5
-  %section.card.card-pad{ data: { reveal: true } }
+  %section.card.card-pad{ data: { reveal: true, guide: "insights" } }
     .grid.grid-cols-2.gap-4
       = render "shared/stat", label: "You paid", money: @dashboard.total_paid,
                info: place_breakdown_json("What you paid", @dashboard.paid_by_place, @dashboard.total_paid, @dashboard)

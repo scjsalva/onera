@@ -7,8 +7,8 @@
     .grid.gap-3{ class: "sm:grid-cols-2", data: { reveal_group: true } }
       - @spends.each do |spend|
         = render "budgets/card", spend:
-    = link_to icon_label("plus", "New budget"), new_budget_path, class: "btn-secondary w-full"
+    = link_to icon_label("plus", "New budget"), new_budget_path, class: "btn-secondary w-full", data: { guide: "new-budget" }
   - else
     = render "shared/empty_state", title: "No budgets yet",
              body: "Set an amount for food, a trip or anything else, then tag your share of expenses into it.",
-             action: link_to(icon_label("plus", "Create a budget"), new_budget_path, class: "btn-primary")
+             action: link_to(icon_label("plus", "Create a budget"), new_budget_path, class: "btn-primary", data: { guide: "new-budget" })

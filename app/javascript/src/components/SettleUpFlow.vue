@@ -132,7 +132,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
 <template>
   <div class="space-y-5">
     <div v-if="buckets.length > 1" data-reveal class="is-revealed">
-      <SegmentedControl v-model="mode" :options="modes" />
+      <SegmentedControl v-model="mode" data-guide="settle-modes" :options="modes" />
       <p class="mt-2 text-xs text-ink-500">
         <template v-if="mode === 'each'">
           Pay each currency on its own. Nothing is converted and no rate is locked.
@@ -176,7 +176,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           <p v-else class="px-4 py-4 text-sm text-ink-500">Nothing outstanding in {{ bucket.currency.code }}.</p>
         </section>
 
-        <a :href="recordPath" class="btn-primary w-full"><AppIcon name="cash" />Record a payment</a>
+        <a :href="recordPath" class="btn-primary w-full" data-guide="record-payment"><AppIcon name="cash" />Record a payment</a>
       </div>
 
       <!-- Convert everything into one currency -->
@@ -214,7 +214,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           </div>
         </section>
 
-        <section v-if="review.length" class="card overflow-hidden">
+        <section v-if="review.length" class="card overflow-hidden" data-guide="convert-list">
           <div class="border-b border-ink-100 px-4 py-3">
             <h2 class="text-sm font-semibold text-ink-900">To convert</h2>
             <p class="mt-0.5 text-xs text-ink-500">
@@ -286,7 +286,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           Every expense in this group is already converted to {{ target }}.
         </p>
 
-        <a :href="recordPath" class="btn-secondary w-full"><AppIcon name="cash" />Record a payment instead</a>
+        <a :href="recordPath" class="btn-secondary w-full" data-guide="record-payment"><AppIcon name="cash" />Record a payment instead</a>
       </div>
     </Transition>
 

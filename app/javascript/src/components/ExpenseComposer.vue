@@ -404,7 +404,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             />
           </div>
 
-          <div>
+          <div data-guide="expense-amount">
             <MoneyField
               v-model="form.amount"
               v-model:currency="form.currency_code"
@@ -434,7 +434,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                 </span>
               </p>
             </Transition>
-            <div v-if="conversion?.applicable" class="mt-3">
+            <div v-if="conversion?.applicable" class="mt-3" data-guide="expense-rate">
               <label class="label" for="expense-rate">Rate <span class="font-normal text-ink-400">(optional)</span></label>
               <div class="flex items-center gap-2 text-sm text-ink-600">
                 <span class="shrink-0 tnum">1 {{ form.currency_code }} =</span>
@@ -486,7 +486,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             </div>
           </div>
 
-          <div v-if="!existing">
+          <div v-if="!existing" data-guide="expense-hold">
             <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
               <input v-model="hold" type="checkbox" class="rounded border-ink-300" />
               Put on hold
@@ -497,7 +497,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             </p>
           </div>
 
-          <div>
+          <div data-guide="expense-installments">
             <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
               <input v-model="installments" type="checkbox" :disabled="inPlan" class="rounded border-ink-300" />
               Pay in monthly installments
@@ -577,7 +577,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
             </p>
           </div>
 
-          <div v-if="groupList.length">
+          <div v-if="groupList.length" data-guide="expense-where">
             <label class="label">Where does it go?</label>
             <div class="flex flex-wrap gap-2">
               <button
@@ -723,6 +723,7 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
 
         <button
           v-if="step === 1 && !solo"
+          data-guide="expense-next"
           type="button"
           class="sheet-action sheet-action-primary"
           :disabled="!canContinue"
