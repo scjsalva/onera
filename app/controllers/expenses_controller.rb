@@ -8,8 +8,9 @@ class ExpensesController < ApplicationController
   def index
     @filter = expense_filter
     @dashboard = DashboardCalculator.new(current_user)
-    @expenses = ExpenseQuery.new(@dashboard.visible_expenses.listed.involving(current_user.id), filter: @filter).call
-                            .recent_first
+    filtered = ExpenseQuery.new(@dashboard.visible_expenses.listed.involving(current_user.id), filter: @filter).call
+    @filtered_total = filtered_total(filtered, current_user.preferred_currency)
+    @expenses = filtered.recent_first
                             .includes(:category, :currency, :base_currency, :group,
                                       expense_payers: :user, expense_splits: :user)
                             .limit(200)

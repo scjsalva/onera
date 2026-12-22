@@ -21,16 +21,20 @@
   - if @by_month.any?
     %section.card.card-pad{ data: { reveal: true } }
       %h2.mb-3.text-sm.font-semibold.text-ink-900 Last six months
-      %month-chart{ rows: vue_json(@by_month.map { |month, total| { label: month.strftime("%b"), minor: total.minor, formatted: total.format } }) }
+      %month-chart{ rows: vue_json(@by_month.map { |month, total| { label: month.strftime("%b"), minor: total.minor, formatted: total.format,
+                                                                     href: expenses_path(period: "custom", from: month.beginning_of_month, to: month.end_of_month) } }) }
 
   - if @by_category.any?
     %section.card.card-pad{ data: { reveal: true } }
       %h2.mb-3.text-sm.font-semibold.text-ink-900 By category
-      %spend-bars{ rows: vue_json(@by_category.map { |name, total| { label: name, minor: total.minor, formatted: total.format } }),
+      - category_ids = Category.where(name: @by_category.map(&:first)).pluck(:name, :id).to_h.merge("Uncategorised" => ExpenseFilter::UNCATEGORISED)
+      %spend-bars{ rows: vue_json(@by_category.map { |name, total| { label: name, minor: total.minor, formatted: total.format,
+                                                                   href: category_ids[name] && expenses_path(@filter.to_params.merge(category_id: category_ids[name])) } }),
                    symbol: @dashboard.display_currency.symbol }
 
   - if @by_group.any?
     %section.card.card-pad{ data: { reveal: true } }
       %h2.mb-3.text-sm.font-semibold.text-ink-900 By group
-      %spend-bars{ rows: vue_json(@by_group.map { |group, total| { label: group.name, minor: total.minor, formatted: total.format } }),
+      %spend-bars{ rows: vue_json(@by_group.map { |group, total| { label: group.name, minor: total.minor, formatted: total.format,
+                                                                 href: expenses_path(group_id: group.id) } }),
                    symbol: @dashboard.display_currency.symbol }

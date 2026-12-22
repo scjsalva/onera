@@ -18,6 +18,7 @@ onMounted(() => requestAnimationFrame(() => (grown.value = true)));
 <template>
   <ul class="space-y-3">
     <li v-for="(row, index) in data" :key="row.label">
+      <component :is="row.href ? 'a' : 'div'" :href="row.href" class="block" :class="row.href ? 'press rounded-lg' : ''">
       <div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
         <span class="truncate font-medium text-ink-700">{{ row.label }}</span>
         <span class="tnum shrink-0 font-semibold text-ink-900">{{ row.formatted }}</span>
@@ -32,6 +33,7 @@ onMounted(() => requestAnimationFrame(() => (grown.value = true)));
           }"
         />
       </div>
+      </component>
     </li>
   </ul>
 </template>

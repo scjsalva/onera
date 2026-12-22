@@ -165,6 +165,7 @@ function setPeriod(value) {
           <label class="label">Category</label>
           <select v-model="state.category_id" class="input">
             <option value="">Any category</option>
+            <option value="none">Uncategorised</option>
             <option v-for="category in categoryList" :key="category.id" :value="category.id">
               {{ category.name }}
             </option>
