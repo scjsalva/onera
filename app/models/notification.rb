@@ -8,6 +8,7 @@ class Notification < ApplicationRecord
     rates.locked
     friend.requested friend.accepted
     recovery.codes_low
+    payment.reminded
   ].freeze
 
   belongs_to :user

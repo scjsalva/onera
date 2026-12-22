@@ -38,6 +38,7 @@ Rails.application.routes.draw do
   end
   resources :people,  only: :index
   resources :receipts, only: :show
+  resources :reminders, only: %i[index create]
   resources :budgets
   resources :friendships, only: %i[create destroy] do
     member { patch :accept }

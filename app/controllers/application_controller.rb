@@ -5,6 +5,7 @@ class ApplicationController < ActionController::Base
   before_action :authenticate_user!
   before_action :set_current_user
   before_action :ask_for_email
+  before_action :show_reminders
 
   # Every group and expense lookup is scoped to what the current user can see,
   # so a record that is missing and one that belongs to someone else fail the
@@ -65,6 +66,25 @@ class ApplicationController < ActionController::Base
 
     session[:email_prompt_shown] = true
     redirect_to edit_email_path
+  end
+
+  # Someone who's been reminded to pay sees it on the next page they open, once.
+  def show_reminders
+    return unless Current.user
+    return unless request.get? && request.format.html? && !request.xhr?
+    return if controller_name.in?(%w[reminders emails sessions signups])
+    return unless Current.user.reminders_received.unseen.exists?
+
+    redirect_to reminders_path(return_to: request.fullpath)
+  end
+
+  # People you can see a receipt with, or remind: the group's members, or
+  # anyone in a group with you or connected to you.
+  def receipt_people(group)
+    return User.where(id: group.group_memberships.select(:user_id)).where.not(id: current_user.id) if group
+
+    ids = GroupMembership.where(group_id: current_user.groups.select(:id)).select(:user_id)
+    User.where(id: ids).or(User.where(id: current_user.friends.select(:id))).where.not(id: current_user.id)
   end
 
   def current_groups

@@ -51,6 +51,9 @@
   - pdf_path = @group ? group_receipt_path(@group, @other, format: :pdf) : receipt_path(@other, format: :pdf)
   - pdf = ReceiptPdf.new(@receipt, viewer: current_user, group: @group)
   .flex.flex-wrap.gap-2{ data: { reveal: true } }
+    - if @receipt.total_minor.positive?
+      = button_to icon_label("bell", "Remind #{@other.name.split.first}"), reminders_path(user_id: @other.id, group_id: @group&.id),
+                  class: "btn-primary w-full", form: { class: "w-full" }
     = link_to icon_label("download", "Download PDF"), pdf_path, class: "btn-secondary flex-1",
               download: pdf.filename, data: { turbo: false }
     %share-file{ url: pdf_path, filename: pdf.filename, title: "Receipt" }

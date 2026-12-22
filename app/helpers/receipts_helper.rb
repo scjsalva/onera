@@ -23,7 +23,8 @@ module ReceiptsHelper
         ("Amounts marked est. are at today's rate. They're fixed once the expense is converted." if receipt.estimated?),
         ("Leaves out what's in #{receipt.missing.to_a.sort.to_sentence} — no #{receipt.currency.code} rate on file yet." if receipt.missing.any?)
       ].compact,
-      link: { href: group ? group_receipt_path(group, receipt.other) : receipt_path(receipt.other), label: "Open receipt" }
+      link: { href: group ? group_receipt_path(group, receipt.other) : receipt_path(receipt.other), label: "Open receipt" },
+      remind: ({ url: reminders_path(user_id: receipt.other.id, group_id: group&.id), label: "Remind #{first}" } if receipt.total_minor.positive?)
     }
   end
 end

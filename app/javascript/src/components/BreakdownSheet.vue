@@ -1,4 +1,6 @@
 <script setup>
+import { ref, watch } from 'vue';
+import http from '@/lib/http';
 import BottomSheet from './BottomSheet.vue';
 import AppIcon from './AppIcon.vue';
 
@@ -6,7 +8,7 @@ import AppIcon from './AppIcon.vue';
 // it up, grouped into sections, then the total it comes to.
 //   sections: [{ heading, lines: [{ label, sub, amount, estimated }], subtotal }]
 //   total: { label, amount }
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
@@ -14,10 +16,28 @@ defineProps({
   total: { type: Object, default: null },
   notes: { type: Array, default: () => [] },
   link: { type: Object, default: null },
+  // { url, label }: asks the other person to pay up.
+  remind: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
 defineEmits(['close']);
+
+const reminded = ref('');
+const sending = ref(false);
+watch(() => props.open, () => (reminded.value = ''));
+
+async function sendReminder() {
+  sending.value = true;
+  try {
+    const { data } = await http.post(props.remind.url);
+    reminded.value = data.message;
+  } catch (error) {
+    reminded.value = error.response?.data?.message || "Couldn't send the reminder. Try again.";
+  } finally {
+    sending.value = false;
+  }
+}
 </script>
 
 <template>
@@ -48,9 +68,13 @@ defineEmits(['close']);
       <p v-for="(note, i) in notes" :key="`n${i}`" class="mt-2 text-xs text-ink-500">{{ note }}</p>
     </div>
 
-    <template v-if="link" #footer>
+    <template v-if="link || remind" #footer>
+      <p v-if="reminded" class="mb-2 text-center text-sm text-ink-600" role="status">{{ reminded }}</p>
       <div class="sheet-actions">
-        <a :href="link.href" class="sheet-action sheet-action-primary"><AppIcon :name="link.icon || 'receipt'" />{{ link.label }}</a>
+        <button v-if="remind && !reminded" type="button" class="sheet-action" :disabled="sending" @click="sendReminder">
+          <AppIcon name="bell" />{{ remind.label }}
+        </button>
+        <a v-if="link" :href="link.href" class="sheet-action sheet-action-primary"><AppIcon :name="link.icon || 'receipt'" />{{ link.label }}</a>
       </div>
     </template>
   </BottomSheet>
