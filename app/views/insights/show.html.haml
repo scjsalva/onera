@@ -2,13 +2,13 @@
 - content_for :heading, "Insights"
 
 .space-y-5
-  %section.card.card-pad{ data: { reveal: true, guide: "insights" } }
+  %section.liquid-glass.hero-glass.rounded-card.card-pad{ data: { reveal: true, guide: "insights" } }
     .grid.grid-cols-2.gap-4
       = render "shared/stat", label: "You paid", money: @dashboard.total_paid,
                info: place_breakdown_json("What you paid", @dashboard.paid_by_place, @dashboard.total_paid, @dashboard)
       = render "shared/stat", label: "Your share", money: @dashboard.total_share,
                info: place_breakdown_json("Your share", @dashboard.share_by_place, @dashboard.total_share, @dashboard)
-    .mt-4.border-t.border-ink-100.pt-4.grid.grid-cols-2.gap-4
+    .mt-4.border-t.pt-4.grid.grid-cols-2.gap-4{ class: "border-white/60 dark:border-white/10" }
       = render "shared/stat", label: "Outside groups", money: @dashboard.personal_spend, tone: :muted, size: :base
       = render "shared/stat", label: "In total", money: @dashboard.total_spend, tone: :muted, size: :base,
                info: place_breakdown_json("Spent in total", @dashboard.spend_by_place, @dashboard.total_spend, @dashboard)

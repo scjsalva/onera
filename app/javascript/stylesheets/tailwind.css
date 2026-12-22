@@ -1,3 +1,5 @@
+@import '@fontsource-variable/manrope';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -134,11 +136,38 @@
 
   body {
     @apply bg-ink-100 text-ink-900 font-sans antialiased;
-    /* A faint wash so translucent surfaces have something to lift off. */
+    /* A faint tilted grid gives the liquid glass something to bend: the
+       lines warp at a panel's edges. Under it, light at the top fading to
+       shade at the bottom. Both fixed, so content scrolls over them. */
     background-image:
-      radial-gradient(60rem 40rem at 15% -10%, rgb(var(--brand-500) / 0.10), transparent 60%),
-      radial-gradient(50rem 36rem at 100% 0%, rgb(var(--brand-400) / 0.07), transparent 55%);
+      var(--grid),
+      linear-gradient(to bottom, rgb(var(--brand-500) / 0.16), transparent 45%, rgb(0 0 0 / var(--shade-alpha)));
     background-attachment: fixed;
+  }
+
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --grain-alpha: 0.06;
+    --shade-alpha: 0.08;
+    --grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='2400'%3E%3Cdefs%3E%3Cpattern id='g' width='28' height='28' patternUnits='userSpaceOnUse' patternTransform='rotate(20)'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='rgba(162,170,180,0.22)' stroke-width='1'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%' height='100%' fill='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  .dark {
+    --grain-alpha: 0.04;
+    --shade-alpha: 0.45;
+    --grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='2400'%3E%3Cdefs%3E%3Cpattern id='g' width='28' height='28' patternUnits='userSpaceOnUse' patternTransform='rotate(20)'%3E%3Cpath d='M28 0H0V28' fill='none' stroke='rgba(116,125,137,0.22)' stroke-width='1'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%' height='100%' fill='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  /* Film grain behind everything instead of a gradient wash. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--grain-alpha);
+    background-image: var(--grain);
+    background-size: 180px 180px;
   }
 
   /* Tailwind's reset leaves buttons with the default arrow cursor, so nothing
@@ -186,6 +215,107 @@
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     border: 1px solid rgb(var(--hairline) / var(--hairline-alpha));
+  }
+
+  /* Liquid glass, for chrome that floats over scrolling content. The page
+     behind is bent by an SVG displacement filter (#liquid-glass, in the
+     layout), then blurred enough that coloured content under a panel
+     cannot fight its text; the rim is lit along the top-left and shaded along
+     the bottom-right, as if light comes from above. */
+  .liquid-glass {
+    background-color: rgb(255 255 255 / 0.03);
+    backdrop-filter: url(#liquid-glass) blur(12px) saturate(120%) brightness(1.06);
+    border: 1px solid rgb(255 255 255 / 0.55);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 0 rgb(255 255 255 / 0.35),
+      inset 2px 3px 6px -2px rgb(255 255 255 / 0.9),
+      inset -3px -4px 8px -4px rgb(var(--shadow) / 0.18),
+      0 1px 2px 0 rgb(var(--shadow) / 0.10),
+      0 12px 32px -12px rgb(var(--shadow) / 0.40);
+  }
+
+  .dark .liquid-glass {
+    background-color: rgb(255 255 255 / 0.03);
+    backdrop-filter: url(#liquid-glass) blur(12px) saturate(120%) brightness(1.1);
+    border-color: rgb(255 255 255 / 0.16);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.30),
+      inset 0 -1px 0 0 rgb(255 255 255 / 0.08),
+      inset 2px 3px 6px -2px rgb(255 255 255 / 0.18),
+      inset -3px -4px 8px -4px rgb(0 0 0 / 0.5),
+      0 12px 32px -12px rgb(0 0 0 / 0.7);
+  }
+
+  /* The Home headline is the one glass panel in the page body, so a brand
+     rim sets it apart from the plain cards around it. */
+  .liquid-glass.hero-glass {
+    border-color: rgb(var(--brand-400) / 0.55);
+  }
+
+  /* Edge to edge, a lit rim on every side reads as a frame. A full-width bar
+     keeps only the light catching its bottom edge. */
+  .liquid-glass-bar,
+  .dark .liquid-glass-bar {
+    border-width: 0 0 1px;
+  }
+
+  .liquid-glass-bar {
+    box-shadow:
+      inset 0 -6px 10px -8px rgb(255 255 255 / 0.9),
+      0 10px 24px -16px rgb(var(--shadow) / 0.40);
+  }
+
+  .dark .liquid-glass-bar {
+    box-shadow:
+      inset 0 -6px 10px -8px rgb(255 255 255 / 0.15),
+      0 10px 24px -16px rgb(0 0 0 / 0.7);
+  }
+
+  /* Safari cannot take an SVG filter in backdrop-filter, so it gets the
+     frosted version: same rim and shadow, no bending. */
+  @supports (font: -apple-system-body) {
+    .liquid-glass {
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      backdrop-filter: blur(16px) saturate(180%);
+    }
+  }
+
+  /* The accent button wears the same glass, tinted. */
+  .liquid-glass a,
+  .liquid-glass h1 {
+    text-shadow: 0 0 6px rgb(var(--surface) / 0.9), 0 0 2px rgb(var(--surface) / 0.9);
+  }
+
+  .liquid-glass-tint {
+    background-color: rgb(var(--brand-600) / 0.78);
+    backdrop-filter: url(#liquid-glass) saturate(180%);
+    border: 1px solid rgb(255 255 255 / 0.35);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.8),
+      inset 2px 4px 8px -3px rgb(255 255 255 / 0.7),
+      inset -3px -5px 10px -4px rgb(0 0 0 / 0.30),
+      0 12px 26px -8px rgb(var(--brand-600) / 0.65);
+  }
+
+  @supports (font: -apple-system-body) {
+    .liquid-glass-tint {
+      -webkit-backdrop-filter: blur(10px) saturate(180%);
+      backdrop-filter: blur(10px) saturate(180%);
+    }
+  }
+
+  /* On desktop the tab bar becomes a sidebar with nothing scrolling under
+     it, so it goes back to a plain panel. */
+  @media (min-width: 768px) {
+    .liquid-glass-mobile,
+    .dark .liquid-glass-mobile {
+      background-color: rgb(var(--ink-100));
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      border-right: 1px solid rgb(var(--hairline) / var(--hairline-alpha));
+    }
   }
 
   .hairline-b {
@@ -565,7 +695,7 @@ html[data-turbo-preview] [data-reveal] {
      default 500 - see application.js. */
   .turbo-progress-bar {
     height: 2px;
-    background: linear-gradient(90deg, rgb(var(--brand-500)), rgb(var(--brand-700)));
+    background: rgb(var(--brand-600));
   }
 
   @keyframes reveal-up {

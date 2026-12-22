@@ -4,7 +4,7 @@
 - standing = @spend.standing_for(current_user)
 
 .space-y-5
-  %section.card.card-pad{ data: { reveal: true } }
+  %section.liquid-glass.hero-glass.rounded-card.card-pad{ data: { reveal: true } }
     .flex.items-baseline.justify-between.gap-3
       %p.text-xs.font-medium.uppercase.tracking-wide.text-ink-500= budget_period_label(@spend.period)
       %p.text-xs.text-ink-500= budget_rhythm(@budget)
@@ -14,7 +14,7 @@
       %p.flex.items-center.gap-1.text-sm.text-ink-500
         = standing.over? ? "over budget" : "left to spend"
         %breakdown-info{ breakdown: vue_json(budget_breakdown_json(@spend, standing)), label: "How this was worked out" }
-      .mt-4.h-2.overflow-hidden.rounded-full.bg-ink-200
+      .mt-4.h-2.overflow-hidden.rounded-full{ class: "bg-white/60 dark:bg-white/10" }
         .h-full.rounded-full{ class: budget_bar_class(standing), style: "width: #{[ standing.used_ratio, 1 ].min * 100}%" }
       .mt-4.grid.grid-cols-3.gap-3.text-sm
         - [ [ "Budget", standing.limit ], [ "Spent", standing.spent ], [ "Coming up", standing.coming_up ] ].each do |label, money|

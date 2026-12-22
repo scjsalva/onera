@@ -25,7 +25,7 @@ onMounted(() => requestAnimationFrame(() => (grown.value = true)));
       </div>
       <div class="h-2 overflow-hidden rounded-full bg-ink-100">
         <div
-          class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700 transition-all duration-700"
+          class="h-full rounded-full bg-brand-600 transition-all duration-700"
           :style="{
             width: grown ? `${Math.max(3, (row.minor / max) * 100)}%` : '0%',
             transitionDelay: `${index * 70}ms`,
