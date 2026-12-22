@@ -8,13 +8,15 @@
     .pointer-events-none.absolute.-bottom-20.-left-10.h-40.w-40.rounded-full.opacity-30.blur-2xl{ class: "bg-black/40" }
 
     .relative
-      %p.text-xs.font-medium.uppercase.tracking-wide{ class: "text-white/85" }
+      %p.flex.items-center.gap-1.text-xs.font-medium.uppercase.tracking-wide{ class: "text-white/85" }
         - if @dashboard.net_balance.positive?
           You're owed overall
         - elsif @dashboard.net_balance.negative?
           You owe overall
         - else
           You're all square
+        - if @dashboard.counterparties.any?
+          %breakdown-info{ breakdown: vue_json(balance_breakdown_json(@dashboard)), label: "How your balance was worked out", tone: "light" }
       %p.mt-1.text-4xl.font-bold.tracking-tight
         %animated-money{ minor: @dashboard.net_balance.minor.abs, symbol: @dashboard.display_currency.symbol, exponent: @dashboard.display_currency.exponent }
 

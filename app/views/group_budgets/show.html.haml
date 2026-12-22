@@ -16,7 +16,9 @@
     - if mine
       %p.mt-2.text-3xl.font-bold.tracking-tight.tnum{ class: mine.over? ? "text-negative-600" : "text-ink-900" }
         = mine.over? ? mine.left.abs.format : mine.left.format
-      %p.text-sm.text-ink-500= mine.over? ? "you're over budget" : "left for you to spend"
+      %p.flex.items-center.gap-1.text-sm.text-ink-500
+        = mine.over? ? "you're over budget" : "left for you to spend"
+        %breakdown-info{ breakdown: vue_json(budget_breakdown_json(@spend, mine)), label: "How this was worked out" }
       .mt-4.h-2.overflow-hidden.rounded-full.bg-ink-200
         .h-full.rounded-full{ class: budget_bar_class(mine), style: "width: #{[ mine.used_ratio, 1 ].min * 100}%" }
       .mt-4.grid.grid-cols-3.gap-3.text-sm

@@ -7,7 +7,7 @@
       = render "shared/stat", label: "Owed to you", money: @dashboard.owed_to_you, tone: :positive
       = render "shared/stat", label: "You owe", money: @dashboard.you_owe, tone: :negative
     .mt-4.border-t.border-ink-100.pt-4
-      = render "shared/stat", label: "Net", money: @dashboard.net_balance, tone: :auto, sign: true,
+      = render "shared/stat", label: "Net", money: @dashboard.net_balance, tone: :auto, sign: true, info: balance_breakdown_json(@dashboard),
                hint: (@dashboard.estimated? ? "Includes estimated conversions" : nil)
 
   - if @dashboard.unconvertible.any?

@@ -5,7 +5,12 @@
 - sizes = { sm: "text-lg", base: "text-xl", lg: "text-2xl", xl: "text-3xl" }
 
 %div{ data: { reveal: true } }
-  %p.stat-label= label
+  - if local_assigns[:info]
+    %p.stat-label.flex.items-center.gap-1
+      = label
+      %breakdown-info{ breakdown: vue_json(info), label: "How #{label.downcase} was worked out" }
+  - else
+    %p.stat-label= label
   %p.font-semibold.tnum{ class: "#{tones[tone]} #{sizes[size]} mt-0.5" }
     %animated-money{ { minor: money.minor, symbol: money.currency.symbol, exponent: money.currency.exponent }.merge(local_assigns[:sign] ? { sign: "true" } : {}) }
   - if defined?(hint) && hint.present?
