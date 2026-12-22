@@ -44,7 +44,7 @@
 
   -# People, not groups: the question is usually "who do I owe?".
   - if @counterparties.any?
-    %section
+    %section{ data: { guide: "people" } }
       .mb-2.flex.items-baseline.justify-between
         %h2.text-sm.font-semibold.text-ink-900 People
         = link_to "See all", balances_path, class: "text-xs font-medium text-brand-600"

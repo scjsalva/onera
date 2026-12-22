@@ -11,6 +11,7 @@
     %h1.min-w-0.flex-1.truncate.text-base.font-semibold.text-ink-900= yield(:heading).presence || yield(:title).presence
 
     - if current_user
+      %app-guide{ "group-id" => current_groups.first&.id }
       - unread = current_user.notifications.unread.count
       = link_to notifications_path, class: "press relative grid h-9 w-9 place-items-center rounded-full text-ink-600 transition hover:bg-ink-200/70", "aria-label" => (unread.positive? ? "Notifications, #{unread} unread" : "Notifications") do
         %svg.icon-lg{ fill: "none", stroke: "currentColor", "stroke-width" => "1.9", viewBox: "0 0 24 24" }
