@@ -10,6 +10,14 @@ class CurrencyConverter
 
   def self.call(...) = new(...).call
 
+  # The rate that turns amount_minor into exactly converted_minor - for when
+  # the person knows what their bank actually charged.
+  def self.rate_between(amount_minor:, from:, converted_minor:, to:)
+    return nil unless amount_minor.to_i.positive? && converted_minor.to_i.positive?
+
+    ((BigDecimal(converted_minor) / to.subunit_factor) / (BigDecimal(amount_minor) / from.subunit_factor)).round(12)
+  end
+
   def initialize(amount_minor:, from:, to:, rate: nil, on: Date.current)
     @amount_minor = amount_minor.to_i
     @from = from

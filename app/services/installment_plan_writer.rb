@@ -20,7 +20,7 @@ class InstallmentPlanWriter < ExpenseWriter
   def initialize(actor:, params:, group: nil, owner: nil, expense: nil)
     params = params.to_h.deep_symbolize_keys
     super(group: expense ? expense.group : group, owner: expense ? expense.owner : owner,
-          actor:, params: params.except(:installments))
+          actor:, params: params.except(:installments, :converted_amount))
     @schedule_params = params[:installments] || {}
     @expense = expense
     @plan = expense&.installment_plan

@@ -276,4 +276,21 @@ class ExpenseFlowTest < ActionDispatch::IntegrationTest
     assert_equal 550_000, preview
     assert_equal preview, Expense.find_by!(description: "Taxi").base_amount_minor
   end
+
+  test "the preview works the rate out from what was charged, as the saved expense does" do
+    ExchangeRate.create!(base_currency_code: "USD", quote_currency_code: "PHP", rate_date: Date.current, rate: 60, source: "manual")
+    sign_in_as @john
+    form = { group_id: @group.id, amount: "100", currency_code: "USD", split_method: "equal", spent_on: Date.current.to_s,
+             participants: [ { user_id: @john.id }, { user_id: @alice.id } ], payers: [ { user_id: @john.id, amount: "100" } ],
+             fees: [ { amount: "2" } ], converted_amount: "5100" }
+
+    post api_split_previews_path, params: form, as: :json
+    conversion = response.parsed_body["conversion"]
+    post expenses_path, params: { expense: form.merge(description: "Taxi") }
+    saved = Expense.find_by!(description: "Taxi")
+
+    assert_equal [ 510_000, "50.0", "60.0", false ],
+                 [ conversion.dig("amount", "minor"), conversion["rate"], conversion["latest_rate"], conversion["estimated"] ]
+    assert_equal [ 510_000, BigDecimal("50"), "custom" ], [ saved.base_amount_minor, saved.exchange_rate, saved.rate_source ]
+  end
 end

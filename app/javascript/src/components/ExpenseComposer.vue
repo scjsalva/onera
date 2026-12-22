@@ -72,6 +72,10 @@ const form = ref({
   split_method: existing?.split_method ?? 'equal',
   payers: existing?.payers ?? [],
   participants: existing?.participants ?? [],
+  // Blank means the latest rate; settle-up converts at whatever it is then.
+  exchange_rate: existing?.exchange_rate ?? '',
+  // Or what the bank charged, which works the rate out exactly.
+  converted_amount: '',
   // Blank means a single expense. The date field doubles as the first due date.
   terms: existing?.installments?.terms ?? '',
   // Charges on top of one month: { number, amount, label }.
@@ -269,9 +273,15 @@ watch(
   { deep: true, immediate: true }
 );
 
+// A rate typed for one currency means nothing for another.
+watch(() => form.value.currency_code, () => { form.value.exchange_rate = ''; form.value.converted_amount = ''; });
+// One or the other: typing either clears the one it replaces.
+watch(() => form.value.exchange_rate, (value) => { if (value) form.value.converted_amount = ''; });
+watch(() => form.value.converted_amount, (value) => { if (value) form.value.exchange_rate = ''; });
+
 let previewTimer = null;
 watch(
-  () => [form.value.amount, form.value.currency_code, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id, postedCharges.value, form.value.spent_on, form.value.terms, installments.value],
+  () => [form.value.amount, form.value.currency_code, form.value.exchange_rate, form.value.converted_amount, form.value.split_method, form.value.participants, form.value.payers, form.value.group_id, postedCharges.value, form.value.spent_on, form.value.terms, installments.value],
   () => {
     clearTimeout(previewTimer);
     if (!form.value.amount) {
@@ -290,6 +300,8 @@ async function fetchPreview() {
       group_id: form.value.group_id,
       amount: form.value.amount,
       currency_code: form.value.currency_code,
+      exchange_rate: form.value.exchange_rate,
+      converted_amount: installments.value ? '' : form.value.converted_amount,
       split_method: form.value.split_method,
       participants: solo.value ? [] : form.value.participants,
       payers: solo.value ? [] : form.value.payers,
@@ -343,6 +355,8 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
       <input type="hidden" name="expense[description]" :value="form.description" />
       <input type="hidden" name="expense[amount]" :value="form.amount" />
       <input type="hidden" name="expense[currency_code]" :value="form.currency_code" />
+      <input type="hidden" name="expense[exchange_rate]" :value="form.exchange_rate" />
+      <input v-if="!installments" type="hidden" name="expense[converted_amount]" :value="form.converted_amount" />
       <input type="hidden" name="expense[spent_on]" :value="form.spent_on" />
       <input type="hidden" name="expense[category_id]" :value="form.category_id ?? ''" />
       <input type="hidden" name="expense[notes]" :value="form.notes ?? ''" />
@@ -408,14 +422,52 @@ const sheetTitle = computed(() => (existing ? 'Edit expense' : step.value === 1 
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-3-3m3 3l-3 3M16 17H4m0 0l3 3m-3-3l3-3" />
                 </svg>
                 <span v-if="conversion.unavailable">
-                  No {{ conversion.target.code }} rate on file yet — set one when you settle up.
+                  No {{ conversion.target.code }} rate on file yet. Enter one below or when you settle up.
+                </span>
+                <span v-else-if="!conversion.estimated">
+                  <span class="font-semibold text-ink-700">{{ conversion.amount.formatted }}</span>
+                  at your rate. Settle-up converts it at this rate.
                 </span>
                 <span v-else>
                   About <span class="font-semibold text-ink-700">{{ conversion.amount.formatted }}</span>
-                  at {{ conversion.rate }} — estimate only, locked when you settle up.
+                  at {{ conversion.rate }}. Settle-up converts it at the latest rate unless you set one.
                 </span>
               </p>
             </Transition>
+            <div v-if="conversion?.applicable" class="mt-3">
+              <label class="label" for="expense-rate">Rate <span class="font-normal text-ink-400">(optional)</span></label>
+              <div class="flex items-center gap-2 text-sm text-ink-600">
+                <span class="shrink-0 tnum">1 {{ form.currency_code }} =</span>
+                <input
+                  id="expense-rate"
+                  v-model.trim="form.exchange_rate"
+                  type="text"
+                  inputmode="decimal"
+                  class="input min-w-0 flex-1 tnum"
+                  :placeholder="conversion.latest_rate || ''"
+                  aria-label="Exchange rate"
+                />
+                <span class="shrink-0">{{ conversion.target.code }}</span>
+              </div>
+              <template v-if="!installments">
+                <label class="label mt-3" for="expense-converted">Or what you were charged <span class="font-normal text-ink-400">(optional)</span></label>
+                <div class="flex items-center gap-2 text-sm text-ink-600">
+                  <input
+                    id="expense-converted"
+                    v-model.trim="form.converted_amount"
+                    type="text"
+                    inputmode="decimal"
+                    class="input min-w-0 flex-1 tnum"
+                    :placeholder="conversion.amount_input || ''"
+                    aria-label="Amount charged"
+                  />
+                  <span class="shrink-0">{{ conversion.target.code }}</span>
+                </div>
+                <p v-if="form.converted_amount && !conversion.estimated" class="mt-1 pl-1 text-xs text-ink-500">
+                  Works out to 1 {{ form.currency_code }} = {{ conversion.rate }} {{ conversion.target.code }}.
+                </p>
+              </template>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">

@@ -85,6 +85,7 @@ class Expense < ApplicationRecord
 
   def rate_locked? = rate_locked_at.present?
   def native_currency? = currency_code == base_currency_code
+  def custom_rate? = rate_source == "custom"
 
   # True while the base-currency figures on this expense are only a guide.
   def indicative_rate? = !native_currency? && !rate_locked?

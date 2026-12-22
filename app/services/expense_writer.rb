@@ -72,7 +72,7 @@ class ExpenseWriter
       amount_minor: total_minor,
       from: currency,
       to: base_currency,
-      rate: locked_rate || params[:exchange_rate].presence,
+      rate: locked_rate || custom_rate,
       on: spent_on
     )
   rescue ArgumentError
@@ -94,12 +94,29 @@ class ExpenseWriter
     (params[:currency_code].presence || previous.currency_code) == previous.currency_code
   end
 
-  def locked_rate = kept_lock? ? locked_expense.exchange_rate : nil
+  def locked_rate = kept_lock? ? (custom_rate || locked_expense.exchange_rate) : nil
+
+  # The rate the person typed in, or worked out from the amount their bank
+  # actually charged, if they gave either.
+  def custom_rate
+    return @custom_rate if defined?(@custom_rate)
+
+    value = if params[:converted_amount].present?
+      CurrencyConverter.rate_between(amount_minor: total_minor, from: currency,
+                                     converted_minor: MoneyAmount.from_major(params[:converted_amount], base_currency).minor,
+                                     to: base_currency)
+    elsif params[:exchange_rate].present?
+      BigDecimal(params[:exchange_rate].to_s) rescue nil
+    end
+    @custom_rate = value&.positive? ? value : nil
+  end
 
   def rate_source
     return "native" if currency.code == base_currency.code
 
-    locked_rate ? "locked" : "indicative"
+    return "locked" if locked_rate
+
+    custom_rate ? "custom" : "indicative"
   end
 
   def spent_on

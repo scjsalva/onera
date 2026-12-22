@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -217,7 +217,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.check_constraint "exchange_rate > 0::numeric", name: "expenses_rate_positive"
     t.check_constraint "group_id IS NOT NULL OR owner_id IS NOT NULL", name: "expenses_have_a_home"
     t.check_constraint "length(btrim(description::text)) > 0", name: "expenses_description_present"
-    t.check_constraint "rate_source::text = ANY (ARRAY['indicative'::character varying::text, 'locked'::character varying::text, 'native'::character varying::text])", name: "expenses_rate_source_valid"
+    t.check_constraint "rate_source::text = ANY (ARRAY['indicative'::character varying, 'custom'::character varying, 'locked'::character varying, 'native'::character varying]::text[])", name: "expenses_rate_source_valid"
     t.check_constraint "split_method::text = ANY (ARRAY['equal'::character varying::text, 'percentage'::character varying::text, 'fixed'::character varying::text, 'shares'::character varying::text])", name: "expenses_split_method_valid"
   end
 

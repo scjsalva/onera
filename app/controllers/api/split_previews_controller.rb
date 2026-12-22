@@ -35,7 +35,7 @@ module Api
     private
 
     def preview_params
-      params.permit(:group_id, :amount, :currency_code, :split_method, :spent_on, :terms, :budgets,
+      params.permit(:group_id, :amount, :currency_code, :exchange_rate, :converted_amount, :split_method, :spent_on, :terms, :budgets,
                     participants: %i[user_id split_value], payers: %i[user_id amount], fees: %i[user_id amount])
     end
 
@@ -117,13 +117,23 @@ module Api
     def conversion_json(total, currency, target)
       return { applicable: false } if currency.code == target.code || total.minor.zero?
 
-      converted = CurrencyConverter.call(amount_minor: total.minor, from: currency, to: target, on: spent_on)
+      custom = if preview_params[:converted_amount].present?
+        CurrencyConverter.rate_between(amount_minor: total.minor, from: currency,
+                                       converted_minor: MoneyAmount.from_major(preview_params[:converted_amount], target).minor, to: target)
+      elsif preview_params[:exchange_rate].present?
+        BigDecimal(preview_params[:exchange_rate].to_s) rescue nil
+      end
+      custom = nil unless custom&.positive?
+      converted = CurrencyConverter.call(amount_minor: total.minor, from: currency, to: target, rate: custom, on: spent_on)
+      latest = ExchangeRateProvider.new(from: currency, to: target).rate
       {
         applicable: true,
-        estimated: true,
-        rate: converted.rate.to_s("F"),
+        estimated: custom.nil?,
+        latest_rate: latest&.round(6)&.to_s("F"),
+        rate: converted.rate.round(6).to_s("F"),
         target: CurrencyPresenter.new(target).as_json,
-        amount: money_json(MoneyAmount.new(converted.amount_minor, target))
+        amount: money_json(MoneyAmount.new(converted.amount_minor, target)),
+        amount_input: MoneyAmount.new(converted.amount_minor, target).to_input
       }
     rescue ArgumentError
       { applicable: true, estimated: true, unavailable: true, target: CurrencyPresenter.new(target).as_json }
