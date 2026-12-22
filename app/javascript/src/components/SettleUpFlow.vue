@@ -11,8 +11,9 @@ import BottomSheet from './BottomSheet.vue';
 // Two ways out of a group that has spent in more than one currency:
 //   - "Each currency" pays every ledger in its own currency and converts
 //     nothing at all;
-//   - "One currency" picks a target, locks a rate per currency onto the
-//     underlying expenses, and collapses everything into one figure.
+//   - "One currency" picks a target, converts each expense once - at its own
+//     rate if it was added with one, else the rate for its currency - and
+//     collapses everything into one figure.
 //
 // Converting is optional and it is never done behind anyone's back.
 const props = defineProps({
@@ -45,31 +46,19 @@ const modes = [
 ];
 
 const foreignLines = computed(() => summary.value.lines.filter((line) => line.currency.code !== target.value));
-const anyUnlocked = computed(() => foreignLines.value.some((line) => !line.locked));
+// Only currencies with expenses that came without a rate of their own need one.
+const rateLines = computed(() => foreignLines.value.filter((line) => line.needs_rate));
+const review = computed(() => summary.value.review || []);
+const anyUnlocked = computed(() => review.value.length > 0);
 
 // A brand new database has no rates in it at all, so a rate the server could
 // not supply is the ordinary first case rather than an exotic one. Nothing is
 // converted until every one of them has a number.
 const rateFor = (code) => Number(String(rates[code] ?? '').trim());
 const needsRate = computed(() =>
-  foreignLines.value.filter((line) => !line.locked && !(rateFor(line.currency.code) > 0))
+  rateLines.value.filter((line) => !(rateFor(line.currency.code) > 0))
 );
 const canLock = computed(() => anyUnlocked.value && needsRate.value.length === 0);
-
-// A local preview of what a rate does. The figures that get written are
-// recomputed by Rails when the rates are locked.
-function previewFor(line) {
-  const rate = Number(rates[line.currency.code]);
-  if (!rate || Number.isNaN(rate)) return null;
-
-  const sourceMajor = Number(line.source.replace(/[^\d.-]/g, ''));
-  const targetCurrency = currencyList.find((c) => c.code === target.value);
-  const value = sourceMajor * rate;
-  return `${targetCurrency?.symbol ?? ''}${value.toLocaleString(undefined, {
-    minimumFractionDigits: targetCurrency?.exponent ?? 2,
-    maximumFractionDigits: targetCurrency?.exponent ?? 2,
-  })}`;
-}
 
 // A typed rate changes who pays what, so the payments are worked out again by
 // the server - the same code that will write them - rather than guessed here.
@@ -79,7 +68,7 @@ watch(rates, () => {
   if (needsRate.value.length) return;
   rateTimer = setTimeout(async () => {
     const params = { currency: target.value };
-    foreignLines.value.filter((line) => !line.locked).forEach((line) => {
+    rateLines.value.forEach((line) => {
       params[`rates[${line.currency.code}]`] = rates[line.currency.code];
     });
     try {
@@ -113,7 +102,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           Pay each currency on its own. Nothing is converted and no rate is locked.
         </template>
         <template v-else>
-          Turn every balance into one currency. This locks a rate per currency onto the expenses behind it.
+          Turn every balance into one currency. Each expense is converted once and stays at that figure.
         </template>
       </p>
     </div>
@@ -184,47 +173,56 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           </p>
         </section>
 
-        <section v-if="foreignLines.length" class="card overflow-hidden">
+        <section v-if="rateLines.length" class="card overflow-hidden">
           <div class="border-b border-ink-100 px-4 py-3">
             <h2 class="text-sm font-semibold text-ink-900">Rates</h2>
             <p class="mt-0.5 text-xs text-ink-500">
-              These are the rates that will be written onto the expenses. Once locked they never change.
+              The latest rate, for expenses added without one of their own. Change it if you settled on another.
             </p>
           </div>
 
-          <div v-for="line in foreignLines" :key="line.currency.code" class="border-b border-ink-100 px-4 py-3 last:border-0">
-            <div class="flex items-center justify-between gap-3">
-              <span class="text-sm">
-                <span class="font-medium text-ink-900">{{ line.source }}</span>
-                <span class="text-ink-400"> →</span>
-              </span>
-              <span class="tnum text-sm font-semibold text-ink-900">
-                {{ previewFor(line) ?? line.converted }}
-              </span>
-            </div>
+          <div v-for="line in rateLines" :key="line.currency.code" class="flex items-center gap-2 border-b border-ink-100 px-4 py-3 last:border-0">
+            <span class="shrink-0 text-xs text-ink-500">1 {{ line.currency.code }} =</span>
+            <input
+              v-model="rates[line.currency.code]"
+              inputmode="decimal"
+              :aria-label="`${line.currency.code} rate`"
+              class="input tnum min-w-0 flex-1 py-2 text-sm"
+            />
+            <span class="shrink-0 text-xs text-ink-500">{{ target }}</span>
+          </div>
+        </section>
 
-            <div class="mt-2 flex items-center gap-2">
-              <span class="shrink-0 text-xs text-ink-500">1 {{ line.currency.code }} =</span>
-              <input
-                v-model="rates[line.currency.code]"
-                inputmode="decimal"
-                :disabled="line.locked"
-                class="input tnum flex-1 py-2 text-sm disabled:bg-ink-100 disabled:text-ink-500"
-              />
-              <span class="shrink-0 text-xs text-ink-500">{{ target }}</span>
-            </div>
-
-            <p v-if="line.locked" class="mt-1.5 text-xs text-positive-700">
-              Already locked at {{ line.rate }} — historical records aren't re-converted.
+        <section v-if="review.length" class="card overflow-hidden">
+          <div class="border-b border-ink-100 px-4 py-3">
+            <h2 class="text-sm font-semibold text-ink-900">To convert</h2>
+            <p class="mt-0.5 text-xs text-ink-500">
+              Each one is converted once, at the rate shown, and stays at that figure.
             </p>
           </div>
+          <ul class="divide-y divide-ink-100">
+            <li v-for="row in review" :key="row.id" class="flex items-start gap-3 px-4 py-3">
+              <a :href="row.path" class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-ink-900">{{ row.description }}</span>
+                <span class="block text-xs text-ink-500">
+                  {{ row.date }} ·
+                  <template v-if="row.rate">{{ row.custom ? 'its own rate' : 'at' }} {{ row.rate }}</template>
+                  <template v-else>needs a rate</template>
+                </span>
+              </a>
+              <span class="shrink-0 text-right">
+                <span class="tnum block text-sm font-semibold text-ink-900">{{ row.converted ?? '—' }}</span>
+                <span class="tnum block text-xs text-ink-500">{{ row.source }}</span>
+              </span>
+            </li>
+          </ul>
         </section>
 
         <section v-if="summary.transfers.length" class="card overflow-hidden">
           <div class="border-b border-ink-100 px-4 py-3">
             <h2 class="text-sm font-semibold text-ink-900">Then everyone pays</h2>
             <p v-if="summary.estimated" class="mt-0.5 text-xs text-sand-600">
-              Based on today's estimate. Lock the rates to fix these figures.
+              Based on today's estimate. Convert the expenses to fix these figures.
             </p>
           </div>
           <ul class="divide-y divide-ink-100">
@@ -255,7 +253,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
                     <span class="tnum">{{ pair.formatted }}</span>
                   </p>
                   <p v-if="line.currency !== target" class="flex justify-between gap-3 text-ink-500">
-                    <span>{{ line.currency }} in {{ target }} at {{ rates[line.currency] }}</span>
+                    <span>{{ line.currency }} in {{ target }}</span>
                     <span class="tnum">{{ line.converted }}</span>
                   </p>
                 </div>
@@ -285,20 +283,21 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           @click="confirming = true"
         >
           <AppIcon name="lock" />
-          Lock these rates
+          Convert {{ review.length }} {{ review.length === 1 ? 'expense' : 'expenses' }}
         </button>
         <p v-else-if="foreignLines.length" class="rounded-xl bg-positive-50 px-4 py-3 text-sm text-positive-700">
-          Every currency in this group is already locked to {{ target }}.
+          Every expense in this group is already converted to {{ target }}.
         </p>
 
         <a :href="recordPath" class="btn-secondary w-full"><AppIcon name="cash" />Record a payment instead</a>
       </div>
     </Transition>
 
-    <BottomSheet :open="confirming" title="Lock these rates?" @close="confirming = false">
+    <BottomSheet :open="confirming" title="Convert these expenses?" @close="confirming = false">
       <p class="text-sm text-ink-600">
-        Every unlocked expense in {{ foreignLines.map((l) => l.currency.code).join(', ') }} will be converted
-        into <span class="font-semibold text-ink-900">{{ target }}</span> at the rates above and fixed there.
+        {{ review.length }} {{ review.length === 1 ? 'expense' : 'expenses' }} will be converted into
+        <span class="font-semibold text-ink-900">{{ target }}</span> at the rates listed and fixed there.
+        Ones added with their own rate keep it.
       </p>
       <p class="mt-3 text-sm text-ink-600">
         The original amounts and currencies are kept. This only decides what the group's balances are counted in.
@@ -310,7 +309,7 @@ const token = document.querySelector('meta[name="csrf-token"]')?.content;
           <input type="hidden" name="currency" :value="target" />
           <input v-for="(rate, code) in rates" :key="code" type="hidden" :name="`rates[${code}]`" :value="rate" />
           <button type="button" class="sheet-action sheet-action-quiet" @click="confirming = false"><AppIcon name="x" />Not yet</button>
-          <button type="submit" class="sheet-action sheet-action-primary"><AppIcon name="lock" />Lock rates</button>
+          <button type="submit" class="sheet-action sheet-action-primary"><AppIcon name="lock" />Convert</button>
         </form>
       </template>
     </BottomSheet>

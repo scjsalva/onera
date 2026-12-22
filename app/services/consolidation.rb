@@ -2,14 +2,14 @@
 
 # Restates a group's per-currency balances in a single currency.
 #
-# This is what the "settle everything in one currency" option is built on. It
-# is a view until RateLocker writes the rates down: while any currency in the
-# group is still unlocked the result is an estimate, and #estimated? says so
-# for the UI to label.
+# This is what the "settle everything in one currency" option is built on.
+# Each expense is converted once, at its own rate: one already converted keeps
+# the figures it was converted to, one with a rate of its own uses that, and
+# the rest use the latest rate for their currency - which makes the result an
+# estimate until RateLocker writes those down, and #estimated? says so.
 #
-# Conversion is applied to each person's net position rather than to each
-# expense, and the rounding residual is absorbed by the largest position, so
-# the converted balances still sum to exactly zero.
+# Every expense is converted whole and then shared out to the minor unit, so
+# what was paid and what was owed still match exactly in the one currency.
 class Consolidation
   Line = Struct.new(:currency, :rate, :locked, :source_total_minor, :converted_minor, keyword_init: true) do
     def locked? = locked
@@ -23,14 +23,18 @@ class Consolidation
     def settled? = net_minor.zero?
   end
 
-  def initialize(group:, calculator:, target_currency:, rates: {})
+  # expenses / settlements: the group's counted expenses (payers and splits
+  # loaded) and active settlements, when the caller has them for many groups.
+  def initialize(group:, calculator:, target_currency:, rates: {}, expenses: nil, settlements: nil)
     @group = group
+    @expenses = expenses
+    @settlements = settlements
     @calculator = calculator
     @target_currency = target_currency
     @rates = rates.to_h.transform_keys(&:to_s).transform_values(&:presence).compact
   end
 
-  attr_reader :target_currency
+  attr_reader :target_currency, :rates
 
   def source_currencies
     @source_currencies ||= calculator.currencies.select { |currency| calculator.active_in?(currency.code) }
@@ -39,39 +43,45 @@ class Consolidation
   def rate_for(currency)
     return BigDecimal(1) if currency.code == target_currency.code
 
-    override = @rates[currency.code]
-    return BigDecimal(override.to_s) if override.present?
-
-    locked_rate_for(currency) || provider_rate(currency)
+    (@rate_for ||= {}).fetch(currency.code) do
+      override = @rates[currency.code]
+      @rate_for[currency.code] = if override.present?
+        BigDecimal(override.to_s)
+      else
+        Withdrawal.rate_for(group, currency, target_currency) || provider_rate(currency) || locked_rate_for(currency)
+      end
+    end
   end
 
   # The currencies the group has spent in that nobody can convert yet: no rate
   # on file, none locked, and none typed in. A fresh database has no rates at
   # all, so this is the ordinary state on day one rather than an exotic one.
   def missing_rates
-    @missing_rates ||= source_currencies.reject { |currency| rate_for(currency) }
+    @missing_rates ||= source_currencies.select { |currency| ledger[:unconverted].include?(currency.code) }
   end
 
   def convertible? = missing_rates.empty?
 
+  # Every expense in the currency is converted into the target for good.
   def locked?(currency)
     return true if currency.code == target_currency.code
+    return @locked[currency.code] if @locked&.key?(currency.code)
 
-    group.expenses.active.unheld.where(currency_code: currency.code).where(rate_locked_at: nil).none?
+    expenses = group.expenses.active.unheld.where(currency_code: currency.code)
+    (@locked ||= {})[currency.code] = expenses.exists? &&
+      expenses.where.not(base_currency_code: target_currency.code).or(expenses.where(rate_locked_at: nil)).none?
   end
 
-  def estimated? = source_currencies.any? { |currency| !locked?(currency) }
+  def estimated? = ledger[:estimated]
 
   def lines
     @lines ||= source_currencies.map do |currency|
-      total = calculator.total_spend(currency).minor
-      rate = rate_for(currency)
       Line.new(
         currency:,
-        rate:,
+        rate: rate_for(currency),
         locked: locked?(currency),
-        source_total_minor: total,
-        converted_minor: rate ? convert(total, currency) : nil
+        source_total_minor: calculator.total_spend(currency).minor,
+        converted_minor: missing_rates.include?(currency) ? nil : ledger[:totals][currency.code]
       )
     end
   end
@@ -84,8 +94,7 @@ class Consolidation
 
     @entries ||= begin
       raw = calculator.standings.to_h do |standing|
-        converted = standing.positions.sum { |position| convert(position.net_minor, position.currency) }
-        [ standing.user, converted ]
+        [ standing.user, source_currencies.sum { |currency| net_minor(standing.user.id, currency.code) } ]
       end
 
       balanced(raw).map { |user, net| Entry.new(user:, currency: target_currency, net_minor: net) }
@@ -93,6 +102,27 @@ class Consolidation
   end
 
   def entry_for(user_id) = entries.detect { |entry| entry.user.id == user_id }
+
+  # One person's balance from one currency's expenses and payments, in the target.
+  def net_minor(user_id, code)
+    book = ledger[:books][code]
+    book[:paid][user_id] - book[:share][user_id] + book[:out][user_id] - book[:in][user_id]
+  end
+
+  def paid_minor(user_id) = ledger[:books].values.sum { _1[:paid][user_id] }
+  def share_minor(user_id) = ledger[:books].values.sum { _1[:share][user_id] }
+
+  # Who owes whom from one currency's expenses and payments, in the target,
+  # netted per pair: [[from_user_id, to_user_id, minor]].
+  def pairwise(code)
+    matrix = ledger[:books][code][:pairs]
+    matrix.keys.map(&:sort).uniq.filter_map do |a, b|
+      net = matrix[[ a, b ]] - matrix[[ b, a ]]
+      next if net.zero?
+
+      net.positive? ? [ a, b, net ] : [ b, a, -net ]
+    end
+  end
 
   # Fewest transfers that clear the group once everything is in one currency.
   def suggested_transfers
@@ -142,6 +172,76 @@ class Consolidation
   private
 
   attr_reader :group, :calculator
+
+  def ledger
+    @ledger ||= begin
+      books = Hash.new do |hash, code|
+        hash[code] = { paid: Hash.new(0), share: Hash.new(0), out: Hash.new(0), in: Hash.new(0), pairs: Hash.new(0) }
+      end
+      totals = Hash.new(0)
+      unconverted = Set.new
+      estimated = false
+
+      (@expenses || group.expenses.counted.includes(:currency, :expense_payers, :expense_splits)).each do |expense|
+        figures = converted_figures(expense)
+        if figures.nil?
+          unconverted << expense.currency_code
+          next
+        end
+
+        payers, splits, guessed = figures
+        estimated ||= guessed
+        book = books[expense.currency_code]
+        totals[expense.currency_code] += payers.values.sum
+        payers.each { |user_id, minor| book[:paid][user_id] += minor }
+        splits.each do |user_id, minor|
+          book[:share][user_id] += minor
+          next unless minor.positive?
+
+          MinorUnitAllocator.allocate(total_minor: minor, weights: payers.to_a).each do |payer_id, amount|
+            book[:pairs][[ user_id, payer_id ]] += amount unless payer_id == user_id || amount.zero?
+          end
+        end
+      end
+
+      (@settlements || group.settlements.active.includes(:currency)).each do |settlement|
+        if settlement.currency_code != target_currency.code && rate_for(settlement.currency).nil?
+          unconverted << settlement.currency_code
+          next
+        end
+
+        estimated ||= settlement.currency_code != target_currency.code && !locked?(settlement.currency)
+        minor = convert(settlement.amount_minor, settlement.currency)
+        book = books[settlement.currency_code]
+        book[:out][settlement.payer_id] += minor
+        book[:in][settlement.recipient_id] += minor
+        book[:pairs][[ settlement.payer_id, settlement.recipient_id ]] -= minor
+      end
+
+      { books:, totals:, unconverted:, estimated: }
+    end
+  end
+
+  # [{ payer => minor }, { participant => minor }, estimated?] in the target,
+  # or nil when there is no rate to convert it with.
+  def converted_figures(expense)
+    payers = expense.expense_payers.map { [ _1.user_id, _1.amount_minor ] }
+    splits = expense.expense_splits.map { [ _1.user_id, _1.amount_minor ] }
+    return [ payers.to_h, splits.to_h, false ] if expense.currency_code == target_currency.code
+
+    if expense.base_currency_code == target_currency.code && (expense.rate_locked? || expense.custom_rate?)
+      return [ expense.expense_payers.to_h { [ _1.user_id, _1.base_amount_minor ] },
+               expense.expense_splits.to_h { [ _1.user_id, _1.base_amount_minor ] }, false ]
+    end
+
+    rate = rate_for(expense.currency)
+    return nil if rate.nil?
+
+    total = CurrencyConverter.call(amount_minor: expense.amount_minor, from: expense.currency,
+                                   to: target_currency, rate:).amount_minor
+    [ MinorUnitAllocator.allocate(total_minor: total, weights: payers),
+      MinorUnitAllocator.allocate(total_minor: total, weights: splits), true ]
+  end
 
   def provider_rate(currency)
     ExchangeRateProvider.new(from: currency, to: target_currency).rate

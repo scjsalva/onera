@@ -64,4 +64,45 @@ class CustomRateTest < ActiveSupport::TestCase
     assert_equal [ "locked", BigDecimal("49.3357"), 493_357 ],
                  [ expense.rate_source, expense.exchange_rate, expense.base_amount_minor ]
   end
+
+  test "converting uses each expense's own rate, and the latest rate for the rest" do
+    txn1 = sgd(amount: "100", exchange_rate: "50")
+    txn2 = sgd(amount: "200")
+
+    review = RateLocker.review(@group, rates: { "SGD" => "48" })
+    assert_equal [ [ txn1.id, true, 500_000 ], [ txn2.id, false, 960_000 ] ],
+                 review.map { [ _1.expense.id, _1.custom?, _1.converted_minor ] }
+
+    RateLocker.call(group: @group, actor: @john, rates: { "SGD" => "48" })
+
+    assert_equal [ BigDecimal("50"), 500_000 ], [ txn1.reload.exchange_rate, txn1.base_amount_minor ]
+    assert_equal [ BigDecimal("48"), 960_000 ], [ txn2.reload.exchange_rate, txn2.base_amount_minor ]
+    assert [ txn1, txn2 ].all?(&:rate_locked?)
+  end
+
+  test "a currency whose expenses all came with a rate needs none chosen" do
+    sgd(exchange_rate: "50")
+
+    assert_empty RateLocker.pending_for(@group)
+    assert RateLocker.call(group: @group, actor: @john, rates: {}).success?
+  end
+
+  test "one currency counts each expense at its own rate, and converted ones never move" do
+    sgd(amount: "100", exchange_rate: "50")
+    sgd(amount: "100")
+    calculator = BalanceCalculator.new(@group)
+
+    estimate = calculator.consolidated(@group.base_currency, rates: { "SGD" => "40" })
+    assert estimate.estimated?
+    assert_equal 450_000, estimate.entry_for(@john.id).net_minor
+
+    RateLocker.call(group: @group, actor: @john, rates: { "SGD" => "40" })
+    sgd(amount: "100")
+    RateLocker.call(group: @group, actor: @john, rates: { "SGD" => "60" })
+
+    after = BalanceCalculator.new(@group).consolidated(@group.base_currency, rates: { "SGD" => "99" })
+    refute after.estimated?
+    assert_equal 750_000, after.entry_for(@john.id).net_minor
+    assert_equal(-750_000, after.entry_for(@alice.id).net_minor)
+  end
 end

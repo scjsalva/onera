@@ -220,8 +220,8 @@ class BalanceCalculator
   # The whole group restated in one currency. Locked expenses use their locked
   # rate; anything still unlocked is converted indicatively, and the caller is
   # expected to label it as an estimate.
-  def consolidated(target_currency, rates: {})
-    Consolidation.new(group:, calculator: self, target_currency:, rates:)
+  def consolidated(target_currency, rates: {}, **preloaded)
+    Consolidation.new(group:, calculator: self, target_currency:, rates:, **preloaded)
   end
 
   # Every member of the ledger, the shared fund included.

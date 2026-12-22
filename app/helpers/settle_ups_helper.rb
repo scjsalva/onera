@@ -3,16 +3,25 @@
 module SettleUpsHelper
   # Everything the one-currency settle-up shows, from the server's own figures.
   # Also served as JSON so a typed rate can re-run it.
-  def consolidated_json(calculator, consolidation)
+  def consolidated_json(calculator, consolidation, group)
+    target = consolidation.target_currency
+    pending = RateLocker.pending_for(group, target_currency: target).map { _1.currency.code }
     {
       estimated: consolidation.estimated?,
       missing_rates: consolidation.missing_rates.map(&:code),
       target: CurrencyPresenter.new(consolidation.target_currency).as_json,
       lines: consolidation.lines.map do |line|
         { currency: CurrencyPresenter.new(line.currency).as_json,
-          rate: line.rate&.to_s("F"), locked: line.locked?,
+          rate: line.rate&.round(6)&.to_s("F"), locked: line.locked?, needs_rate: pending.include?(line.currency.code),
           source: MoneyAmount.new(line.source_total_minor, line.currency).format,
           converted: line.converted_minor && MoneyAmount.new(line.converted_minor, consolidation.target_currency).format }
+      end,
+      review: RateLocker.review(group, target_currency: target, rates: consolidation.rates).map do |row|
+        expense = row.expense
+        { id: expense.id, description: expense.description, path: expense_path(expense),
+          date: expense.spent_on.strftime("%-d %b"), source: expense.amount.format, custom: row.custom?,
+          rate: row.rate&.round(6)&.to_s("F"),
+          converted: row.converted_minor && MoneyAmount.new(row.converted_minor, target).format }
       end,
       transfers: consolidation.suggested_transfers.map { |debt| debt_json(debt) },
       breakdown: settle_breakdown(calculator, consolidation)
@@ -31,7 +40,7 @@ module SettleUpsHelper
     target = consolidation.target_currency
     consolidation.entries.reject(&:settled?).to_h do |entry|
       lines = pairs[entry.user.id].map do |currency, rows|
-        minor = consolidation.convert(rows.sum(&:last), currency)
+        minor = consolidation.net_minor(entry.user.id, currency.code)
         { currency: currency.code, minor:, converted: MoneyAmount.new(minor, target).format(sign: true),
           pairs: pairs_json(rows, currency) }
       end

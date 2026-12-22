@@ -3,10 +3,10 @@
 # Locks the exchange rates on a group's foreign-currency expenses.
 #
 # Until this runs, a foreign expense carries an indicative conversion that is
-# only ever shown as a guide. Locking picks one rate per currency, restates the
-# expense, its payers and its splits in the group's base currency, and freezes
-# them. From that point the expense's contribution to every balance is fixed,
-# and no later rate movement can rewrite it.
+# only ever shown as a guide. Locking converts each one once - at the rate it
+# was given when it was added, or else at one rate per currency, the latest
+# unless someone types another - restates its payers and splits in that
+# currency, and freezes them. No later rate movement can rewrite it.
 class RateLocker
   Result = Struct.new(:locked_count, :currencies, :errors, keyword_init: true) do
     def success? = errors.empty?
@@ -17,24 +17,56 @@ class RateLocker
     def total = MoneyAmount.new(total_minor, currency)
   end
 
+  # One expense awaiting conversion, and what it would come to.
+  Row = Struct.new(:expense, :rate, :custom, :converted_minor, keyword_init: true) do
+    def custom? = custom
+  end
+
+  def self.unconverted(group, target)
+    group.expenses.active.unheld.where(rate_locked_at: nil).where.not(currency_code: target.code)
+  end
+
+  # The rate an expense was given when it was added, if it was for this currency.
+  def self.own_rate(expense, target)
+    expense.exchange_rate if expense.custom_rate? && expense.base_currency_code == target.code
+  end
+
+  # Every expense that converting would touch, at the rate it would get.
+  def self.review(group, target_currency: nil, rates: {})
+    target = target_currency || group.base_currency
+    suggested = pending_for(group, target_currency: target).to_h { [ _1.currency.code, _1.suggested_rate ] }
+    rates = rates.to_h.transform_keys(&:to_s)
+
+    unconverted(group, target).includes(:currency).order(:spent_on, :id).map do |expense|
+      own = own_rate(expense, target)
+      rate = own || (BigDecimal(rates[expense.currency_code].to_s) rescue nil) || suggested[expense.currency_code]
+      rate = nil unless rate&.positive?
+      converted = CurrencyConverter.call(amount_minor: expense.amount_minor, from: expense.currency, to: target, rate:).amount_minor if rate
+      Row.new(expense:, rate:, custom: own.present?, converted_minor: converted)
+    end
+  end
+
+  # The currencies that need a rate chosen: those with expenses that came
+  # without one of their own.
   def self.pending_for(group, target_currency: nil)
     target = target_currency || group.base_currency
 
-    group.expenses.active.unheld.where(rate_locked_at: nil).where.not(currency_code: target.code)
-         .group(:currency_code)
-         .pluck(Arel.sql("currency_code, COUNT(*), SUM(amount_minor)"))
-         .filter_map do |code, count, total|
-           currency = Currency.find_by(code:)
-           next if currency.nil?
+    unconverted = unconverted(group, target)
+    unconverted.where.not(rate_source: "custom").or(unconverted.where.not(base_currency_code: target.code))
+               .group(:currency_code)
+               .pluck(Arel.sql("currency_code, COUNT(*), SUM(amount_minor)"))
+               .filter_map do |code, count, total|
+                 currency = Currency.find_by(code:)
+                 next if currency.nil?
 
-           Pending.new(
-             currency:,
-             expense_count: count,
-             total_minor: total.to_i,
-             suggested_rate: Withdrawal.rate_for(group, currency, target) ||
-                             ExchangeRateProvider.new(from: currency, to: target).rate
-           )
-         end.sort_by { |pending| pending.currency.code }
+                 Pending.new(
+                   currency:,
+                   expense_count: count,
+                   total_minor: total.to_i,
+                   suggested_rate: Withdrawal.rate_for(group, currency, target) ||
+                                   ExchangeRateProvider.new(from: currency, to: target).rate
+                 )
+               end.sort_by { |pending| pending.currency.code }
   end
 
   def self.call(...) = new(...).call
@@ -52,22 +84,18 @@ class RateLocker
   end
 
   def call
-    pending = RateLocker.pending_for(group, target_currency: target)
-    return Result.new(locked_count: 0, currencies: [], errors: [ "There are no foreign expenses to convert" ]) if pending.empty?
+    expenses = RateLocker.unconverted(group, target).includes(:currency, :expense_payers, :expense_splits).to_a
+    return Result.new(locked_count: 0, currencies: [], errors: [ "There are no foreign expenses to convert" ]) if expenses.empty?
 
-    resolved = resolve_rates(pending)
+    resolved = resolve_rates(RateLocker.pending_for(group, target_currency: target))
     return Result.new(locked_count: 0, currencies: [], errors:) if errors.any?
 
-    locked = 0
-
     ActiveRecord::Base.transaction do
-      resolved.each do |code, rate|
-        group.expenses.active.unheld.where(rate_locked_at: nil, currency_code: code)
-             .includes(:expense_payers, :expense_splits).find_each do |expense|
-          lock_expense(expense, rate)
-          locked += 1
-        end
+      expenses.each do |expense|
+        lock_expense(expense, RateLocker.own_rate(expense, target) || resolved.fetch(expense.currency_code))
+      end
 
+      resolved.each do |code, rate|
         ActivityRecorder.record(
           action: "group.rates_locked",
           summary: "#{actor&.name || 'Someone'} locked #{code} at #{rate.to_s('F')} #{target.code}",
@@ -77,9 +105,10 @@ class RateLocker
       end
     end
 
-    Notifier.rates_locked(group, actor:, currencies: resolved.keys, target: target.code) if locked.positive?
+    currencies = expenses.map(&:currency_code).uniq.sort
+    Notifier.rates_locked(group, actor:, currencies:, target: target.code)
 
-    Result.new(locked_count: locked, currencies: resolved.keys, errors: [])
+    Result.new(locked_count: expenses.size, currencies:, errors: [])
   end
 
   private
