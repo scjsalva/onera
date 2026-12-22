@@ -4,7 +4,7 @@
 .space-y-4
   .flex.items-center.justify-between
     %p.text-sm.text-ink-500= pluralize(@summaries.size, "group")
-    = link_to new_group_path, class: "btn-primary btn-sm" do
+    = link_to new_group_path, class: "btn-primary btn-sm", data: { guide: "new-group" } do
       %svg.icon-md{ fill: "none", stroke: "currentColor", "stroke-width" => "2.4", viewBox: "0 0 24 24" }
         %path{ "stroke-linecap" => "round", d: "M12 5v14M5 12h14" }
         New
