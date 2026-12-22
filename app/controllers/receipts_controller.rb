@@ -6,6 +6,14 @@ class ReceiptsController < ApplicationController
     @group = current_user.groups.find(params[:group_id]) if params[:group_id]
     @other = people(@group).find(params[:id])
     @receipt = Receipt.new(viewer: current_user, other: @other, group: @group)
+
+    respond_to do |format|
+      format.html
+      format.pdf do
+        pdf = ReceiptPdf.new(@receipt, viewer: current_user, group: @group)
+        send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "inline"
+      end
+    end
   end
 
   private

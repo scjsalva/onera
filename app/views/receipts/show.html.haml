@@ -48,6 +48,13 @@
         %span.font-semibold.text-ink-900 Total
         %span.text-lg.font-bold.text-ink-900.tnum= money.(@receipt.total_minor.abs)
 
+  - pdf_path = @group ? group_receipt_path(@group, @other, format: :pdf) : receipt_path(@other, format: :pdf)
+  - pdf = ReceiptPdf.new(@receipt, viewer: current_user, group: @group)
+  .flex.flex-wrap.gap-2{ data: { reveal: true } }
+    = link_to icon_label("download", "Download PDF"), pdf_path, class: "btn-secondary flex-1",
+              download: pdf.filename, data: { turbo: false }
+    %share-file{ url: pdf_path, filename: pdf.filename, title: "Receipt" }
+
   - if @receipt.estimated?
     %p.px-1.text-xs.text-sand-600
       Amounts marked est. are at today's rate. They're fixed once the expense is converted.
