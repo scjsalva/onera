@@ -45,6 +45,8 @@
         %p.mt-1.text-xs.text-ink-500
           - if @expense.rate_locked?
             Locked at #{@expense.exchange_rate.to_s("F")} on #{@expense.rate_locked_at.to_date.strftime("%-d %b %Y")}. This is the rate the money follows.
+          - elsif @expense.custom_rate?
+            Your rate, #{@expense.exchange_rate.round(6).to_s("F")}. Settle-up converts it at this rate.
           - elsif @expense.group
             Estimated at #{@expense.exchange_rate.to_s("F")}. The rate that counts is set when the group settles up.
           - else
