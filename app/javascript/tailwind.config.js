@@ -25,10 +25,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: [
-          '-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter var', 'Inter',
-          'ui-sans-serif', 'system-ui', 'sans-serif',
-        ],
+        sans: ['"Manrope Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {

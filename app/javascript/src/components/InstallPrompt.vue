@@ -114,7 +114,7 @@ const shareLocation = computed(() => ({
     <Transition name="install">
       <div
         v-if="visible"
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-5"
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-5"
       >
         <div
           class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-lift"

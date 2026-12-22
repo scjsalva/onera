@@ -103,7 +103,7 @@ const label = computed(() =>
     <button
       data-guide="add"
       type="button"
-      class="group absolute -top-6 left-1/2 grid h-14 w-14 -translate-x-1/2 place-items-center rounded-full bg-brand-600 text-white shadow-lift transition duration-200 active:scale-90 hover:bg-brand-700 md:static md:h-auto md:w-full md:translate-x-0 md:rounded-xl md:px-3 md:py-2.5 md:shadow-sm"
+      class="group absolute -top-6 left-1/2 grid h-14 w-14 -translate-x-1/2 place-items-center liquid-glass-tint rounded-full text-white transition duration-200 active:scale-90 md:static md:bg-brand-600 md:hover:bg-brand-700 md:h-auto md:w-full md:translate-x-0 md:rounded-xl md:px-3 md:py-2.5 md:shadow-sm"
       :aria-label="label"
       :style="pullStyle"
       @click="launch"

@@ -3,7 +3,7 @@
 - if actives.any?
   %section.grid.gap-3{ class: actives.many? ? "sm:grid-cols-2" : "", data: { reveal_group: true } }
     - actives.each do |currency|
-      .card.card-pad{ data: { reveal: true } }
+      .liquid-glass.hero-glass.rounded-card.card-pad{ data: { reveal: true } }
         .flex.items-center.justify-between
           %span.pill.bg-brand-50.text-brand-700= currency.code
           - if currency.code == group.base_currency_code

@@ -18,7 +18,7 @@
 
   -# Your position, first and largest. Everything else in this group is
   -# context for it.
-  %section.card.card-pad{ data: { reveal: true } }
+  %section.liquid-glass.hero-glass.rounded-card.card-pad{ data: { reveal: true } }
     %p.stat-label Your position here
     - my_positions = actives.filter_map { |c| @calculator.standing_for(current_user.id)&.position_in(c.code) }.reject(&:settled?)
     - if my_positions.any?
